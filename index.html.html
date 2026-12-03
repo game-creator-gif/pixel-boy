@@ -1,0 +1,2486 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nokia 3310 — Snake II Web Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f17;
+      color: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .font-mono-retro {
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    /* Корпус и рамка ЖК-экрана */
+    .lcd-bezel {
+      background: linear-gradient(145deg, #1b2434, #101622);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Оригинальный ЖК-экран Nokia 3310 */
+    .nokia-lcd-box {
+      background-color: #9bc700;
+      box-shadow:
+        inset 0 4px 14px rgba(20, 32, 0, 0.52),
+        inset 0 0 0 2px #6b8a00,
+        0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* Табло информации (как в метро, в оттенке дисплея Nokia) */
+    .metro-led-box {
+      background-color: #9bc700;
+      box-shadow:
+        inset 0 3px 10px rgba(20, 32, 0, 0.48),
+        inset 0 0 0 2px #6b8a00,
+        0 0 18px rgba(155, 199, 0, 0.14);
+    }
+
+    #gameCanvas, #metroCanvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    /* iOS Liquid Glass переключатель-ползунок скорости */
+    .ios-glass-track {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      align-items: center;
+      padding: 3px;
+      border-radius: 9999px;
+      background: rgba(155, 199, 0, 0.16);
+      backdrop-filter: blur(20px) saturate(200%);
+      -webkit-backdrop-filter: blur(20px) saturate(200%);
+      border: 1px solid rgba(155, 199, 0, 0.45);
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.18),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.45),
+        0 6px 20px rgba(0, 0, 0, 0.4);
+      user-select: none;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .ios-glass-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: calc((100% - 6px) / 9);
+      border-radius: 9999px;
+      background: linear-gradient(
+        180deg,
+        rgba(202, 245, 0, 0.96) 0%,
+        rgba(155, 199, 0, 0.92) 52%,
+        rgba(125, 163, 0, 0.95) 100%
+      );
+      backdrop-filter: blur(14px) saturate(200%);
+      -webkit-backdrop-filter: blur(14px) saturate(200%);
+      border: 1px solid rgba(242, 255, 175, 0.92);
+      box-shadow:
+        0 3px 14px rgba(155, 199, 0, 0.65),
+        inset 0 2px 2px rgba(255, 255, 255, 0.85),
+        inset 0 -2px 3px rgba(24, 33, 0, 0.35);
+      transition: transform 0.28s cubic-bezier(0.22, 1.18, 0.36, 1);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .ios-glass-track.dragging .ios-glass-thumb {
+      transition: none;
+    }
+
+    .ios-glass-btn {
+      position: relative;
+      z-index: 2;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(215, 238, 130, 0.72);
+      transition: color 0.15s ease, transform 0.15s ease;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      user-select: none;
+    }
+
+    .ios-glass-btn:hover {
+      color: #e6ff80;
+    }
+
+    .ios-glass-btn.active {
+      color: #141c00;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .ios-glass-track.locked {
+      opacity: 0.52;
+      cursor: not-allowed;
+      filter: grayscale(0.25);
+    }
+
+    .ios-glass-track.locked .ios-glass-btn {
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body class="h-screen h-[100dvh] flex flex-col overflow-hidden selection:bg-lime-400 selection:text-slate-950">
+
+  <!-- Верхняя шапка сайта: логотип, стеклянный ползунок скорости, режим с другом, профиль и звук -->
+  <header class="w-full border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md shrink-0 z-30">
+    <div class="w-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-3">
+      <!-- Левая группа: логотип в самом левом углу + компактный блок скорости рядом -->
+      <div class="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
+        <!-- Логотип -->
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="w-8 h-8 rounded-lg bg-[#9bc700] flex items-center justify-center shadow-md shadow-lime-500/20">
+            <div class="w-4 h-4 grid grid-cols-2 gap-0.5">
+              <span class="bg-[#182100] rounded-[1px]"></span>
+              <span class="bg-[#182100] rounded-[1px]"></span>
+              <span class="bg-[#182100] rounded-[1px]"></span>
+              <span class="bg-transparent"></span>
+            </div>
+          </div>
+          <span class="font-mono-retro text-[11px] sm:text-sm tracking-wider text-white">SNAKE 3310</span>
+        </div>
+
+        <!-- Переключатель скорости 1–9 в стиле iOS-стеклышка -->
+        <div class="flex items-center gap-2 flex-1 max-w-[230px] sm:max-w-[290px]">
+          <div class="hidden xl:flex flex-col items-end shrink-0 leading-tight">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Скорость</span>
+            <span id="speedLockHint" class="text-[9px] text-[#9bc700] font-medium">Открыта</span>
+          </div>
+          <div id="speedLevels" class="ios-glass-track w-full" role="slider" aria-label="Уровень скорости" aria-valuemin="1" aria-valuemax="9" aria-valuenow="5">
+            <div id="speedGlassThumb" class="ios-glass-thumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Правая группа: Навигация / Игра с другом / Профиль / Звук -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Вкладка: Игра -->
+        <button
+          id="tabGameBtn"
+          type="button"
+          onclick="switchTab('game')"
+          class="px-2.5 py-1.5 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>Игра</span>
+        </button>
+
+        <!-- Кнопка: Играть с другом по ссылке -->
+        <button
+          id="friendDuelBtn"
+          type="button"
+          onclick="openFriendDuelModal()"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <span id="duelStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="friendDuelBtnLabel">С другом</span>
+        </button>
+
+        <!-- Вкладка: Профиль -->
+        <button
+          id="tabProfileBtn"
+          type="button"
+          onclick="switchTab('profile')"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <span class="w-4 h-4 rounded-[4px] bg-[#9bc700] flex items-center justify-center shrink-0 shadow-sm shadow-lime-500/20">
+            <span class="w-2.5 h-2.5 grid grid-cols-2 gap-[1px]">
+              <span class="bg-[#182100] rounded-[0.5px]"></span>
+              <span class="bg-[#182100] rounded-[0.5px]"></span>
+              <span class="bg-[#182100] rounded-[0.5px]"></span>
+              <span class="bg-transparent"></span>
+            </span>
+          </span>
+          <span id="headerNickname" class="max-w-[78px] sm:max-w-[110px] truncate">Игрок</span>
+        </button>
+
+        <!-- Кнопка звука -->
+        <button
+          id="soundToggleBtn"
+          type="button"
+          onclick="toggleSound()"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <span id="soundIndicator" class="w-2 h-2 rounded-full bg-lime-400"></span>
+          <span id="soundLabel" class="hidden sm:inline">ВКЛ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основной контент сайта: строго помещается в один экран без прокрутки -->
+  <main id="gameView" class="flex-1 min-h-0 w-full max-w-[1440px] mx-auto px-3 sm:px-5 py-2 sm:py-3 flex items-center justify-center overflow-hidden">
+    <div class="w-full h-full max-h-full flex flex-col lg:flex-row items-center justify-center gap-3 sm:gap-4">
+
+      <!-- Левая колонка: График ТОП-3 одиночных рекордов -->
+      <aside class="w-full max-w-[640px] lg:w-60 xl:w-64 shrink-0 order-2 lg:order-1">
+        <div class="lcd-bezel p-2.5 sm:p-3 rounded-3xl border border-slate-700/70">
+          <div class="flex items-center justify-between mb-2 px-1">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#9bc700]"></span>
+              <span class="font-mono-retro text-[9px] sm:text-[10px] tracking-wider text-slate-200 uppercase">ТОП 3 СОЛО</span>
+            </div>
+            <button
+              type="button"
+              onclick="resetLeaderboard()"
+              title="Сбросить график одиночных рекордов"
+              class="text-[10px] font-medium text-slate-400 hover:text-rose-400 transition cursor-pointer"
+            >
+              Сброс
+            </button>
+          </div>
+
+          <!-- Контейнер столбикового графика ТОП-3 соло -->
+          <div id="leaderboardList" class="w-full">
+            <!-- Заполняется скриптом -->
+          </div>
+        </div>
+      </aside>
+
+      <!-- Центральный блок: Табло + Панель дуэли (если активна) + Прямоугольный игровой ЖК-дисплей -->
+      <div class="w-full max-w-[min(620px,calc((100dvh-11.5rem)*100/68))] flex-1 min-h-0 flex flex-col items-center justify-center gap-2 order-1 lg:order-2">
+
+        <!-- Информационное табло с бегущей строкой как в метро -->
+        <div class="lcd-bezel w-full p-2 rounded-2xl border border-slate-700/70 shrink-0">
+          <div class="flex items-center justify-between gap-2 mb-1 px-1">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#9bc700]"></span>
+              <span class="font-mono-retro text-[9px] sm:text-[10px] tracking-widest text-slate-300 uppercase">ТАБЛО</span>
+            </div>
+            <button
+              type="button"
+              onclick="toggleTickerEditor()"
+              class="font-mono-retro text-[8px] sm:text-[9px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#9bc700] border border-slate-700 transition cursor-pointer"
+            >
+              ИЗМЕНИТЬ ТЕКСТ
+            </button>
+          </div>
+
+          <!-- Экран бегущей строки -->
+          <div
+            id="metroDisplay"
+            onclick="toggleTickerEditor()"
+            title="Нажмите, чтобы изменить текст табло"
+            class="metro-led-box w-full h-8 sm:h-9 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer relative p-1"
+          >
+            <canvas id="metroCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- Скрываемая строка ввода своего текста для табло -->
+          <form id="tickerEditorForm" onsubmit="applyTickerText(event)" class="hidden mt-1.5 flex items-center gap-2">
+            <input
+              id="tickerInput"
+              type="text"
+              maxlength="140"
+              placeholder="Введите текст для табло..."
+              class="flex-1 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#9bc700]"
+            />
+            <button
+              type="submit"
+              class="px-2.5 py-1 rounded-xl bg-[#9bc700] hover:bg-[#aee000] text-[#182100] font-semibold text-xs transition cursor-pointer shrink-0"
+            >
+              ОК
+            </button>
+          </form>
+        </div>
+
+        <!-- Плашка живого счёта 1 на 1 в режиме игры с другом -->
+        <div id="duelBanner" class="hidden lcd-bezel w-full px-3 py-1.5 rounded-2xl border border-[#9bc700]/60 shrink-0">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-1.5 py-0.5 rounded bg-[#9bc700] text-[#182100] font-mono-retro text-[8px]">1V1</span>
+              <span class="w-4 h-4 rounded-[4px] bg-[#9bc700] flex items-center justify-center shrink-0">
+                <span class="w-2.5 h-2.5 grid grid-cols-2 gap-[1px]">
+                  <span class="bg-[#182100] rounded-[0.5px]"></span>
+                  <span class="bg-[#182100] rounded-[0.5px]"></span>
+                  <span class="bg-[#182100] rounded-[0.5px]"></span>
+                  <span class="bg-transparent"></span>
+                </span>
+              </span>
+              <span id="duelMeName" class="font-semibold text-white truncate max-w-[80px]">Вы</span>
+              <span id="duelMeScore" class="font-mono-retro text-xs text-[#c8ff00]">0</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="duelSpeedTag" class="font-mono-retro text-[8px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">СКОР.?</span>
+              <button
+                type="button"
+                onclick="copyFriendInviteLink()"
+                title="Скопировать ссылку для друга"
+                class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-[#9bc700] text-[#c8ff00] hover:text-[#182100] text-[10px] font-semibold transition cursor-pointer"
+              >
+                Ссылка
+              </button>
+              <button
+                type="button"
+                onclick="leaveFriendRoom()"
+                title="Выйти из дуэли"
+                class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-[10px] font-semibold transition cursor-pointer"
+              >
+                Выйти
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 min-w-0 justify-end">
+              <span id="duelFriendScore" class="font-mono-retro text-xs text-amber-300">0</span>
+              <span class="w-4 h-4 rounded-[4px] bg-[#9bc700] flex items-center justify-center shrink-0">
+                <span class="w-2.5 h-2.5 grid grid-cols-2 gap-[1px]">
+                  <span class="bg-[#182100] rounded-[0.5px]"></span>
+                  <span class="bg-[#182100] rounded-[0.5px]"></span>
+                  <span class="bg-[#182100] rounded-[0.5px]"></span>
+                  <span class="bg-transparent"></span>
+                </span>
+              </span>
+              <span id="duelFriendName" class="font-semibold text-slate-300 truncate max-w-[85px]">Ждём друга...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Центральный блок с прямоугольным игровым ЖК-дисплеем -->
+        <div class="lcd-bezel w-full p-2.5 sm:p-3 rounded-3xl border border-slate-700/70 shrink-0">
+          <!-- Полоска над экраном -->
+          <div class="flex items-center justify-between px-1 mb-1.5">
+            <span id="deviceHeaderLabel" class="font-mono-retro text-[9px] sm:text-[10px] tracking-widest text-slate-400">NOKIA 3310</span>
+            <span id="statusBadge" class="font-mono-retro text-[9px] sm:text-[10px] text-[#9bc700]">READY</span>
+          </div>
+
+          <!-- Прямоугольный ЖК-экран (100 x 68 пикселей) -->
+          <div class="w-full flex items-center justify-center">
+            <div id="lcdContainer" class="nokia-lcd-box w-full aspect-[100/68] p-1 sm:p-1.5 rounded-2xl relative overflow-hidden">
+              <canvas id="gameCanvas" class="w-full h-full block rounded-xl"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Правая колонка: График ТОП-3 побед над другом (всегда рядом в дуэли и в основном окне) -->
+      <aside class="w-full max-w-[640px] lg:w-60 xl:w-64 shrink-0 order-3">
+        <div class="lcd-bezel p-2.5 sm:p-3 rounded-3xl border border-slate-700/70">
+          <div class="flex items-center justify-between mb-2 px-1">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span class="font-mono-retro text-[9px] sm:text-[10px] tracking-wider text-slate-200 uppercase">ТОП 3 ДУЭЛИ</span>
+            </div>
+            <button
+              type="button"
+              onclick="resetFriendLeaderboard()"
+              title="Сбросить график побед над друзьями"
+              class="text-[10px] font-medium text-slate-400 hover:text-rose-400 transition cursor-pointer"
+            >
+              Сброс
+            </button>
+          </div>
+
+          <!-- Контейнер столбикового графика ТОП-3 побед над друзьями -->
+          <div id="friendLeaderboardList" class="w-full">
+            <!-- Заполняется скриптом -->
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Отдельная вкладка: Профиль игрока -->
+  <section id="profileView" class="hidden flex-1 min-h-0 w-full max-w-xl mx-auto px-4 py-6 flex items-center justify-center overflow-hidden">
+    <div class="lcd-bezel w-full p-5 sm:p-6 rounded-3xl border border-slate-700/80 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-[#9bc700] flex items-center justify-center shadow-lg shadow-lime-500/20 shrink-0">
+            <div class="w-6 h-6 grid grid-cols-2 gap-1">
+              <span class="bg-[#182100] rounded-[1.5px]"></span>
+              <span class="bg-[#182100] rounded-[1.5px]"></span>
+              <span class="bg-[#182100] rounded-[1.5px]"></span>
+              <span class="bg-transparent"></span>
+            </div>
+          </div>
+          <div>
+            <h2 class="font-mono-retro text-xs sm:text-sm text-white">ПРОФИЛЬ ИГРОКА</h2>
+            <p class="text-xs text-slate-400 mt-1">Ваш ник отображается в дуэлях 1 на 1 и в графиках</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="switchTab('game')"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer"
+        >
+          ← В игру
+        </button>
+      </div>
+
+      <form onsubmit="saveProfileNickname(event)" class="space-y-4">
+        <div>
+          <label for="nicknameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            Ваш никнейм
+          </label>
+          <input
+            id="nicknameInput"
+            type="text"
+            maxlength="18"
+            placeholder="Введите ваш ник..."
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#9bc700]"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800">
+            <span class="block text-[10px] uppercase tracking-wider text-slate-400">Рекорд Соло</span>
+            <span id="profileSoloBest" class="font-mono-retro text-sm text-[#c8ff00] mt-1 block">0000</span>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800">
+            <span class="block text-[10px] uppercase tracking-wider text-slate-400">Побед в дуэлях</span>
+            <span id="profileDuelWins" class="font-mono-retro text-sm text-amber-300 mt-1 block">0</span>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-900/70 border border-slate-800/80 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="block text-[10px] uppercase tracking-wider text-slate-500">ID игрока</span>
+            <span id="profileUserId" class="text-xs font-mono text-slate-300 break-all">Загрузка...</span>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-2.5 rounded-2xl bg-[#9bc700] hover:bg-[#aee000] text-[#182100] font-bold text-xs sm:text-sm transition cursor-pointer shadow-lg shadow-lime-500/20"
+        >
+          Сохранить никнейм
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Модальное окно приглашения друга 1 на 1 -->
+  <div id="friendDuelModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="lcd-bezel w-full max-w-md p-5 rounded-3xl border border-slate-700 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#9bc700]"></span>
+          <h3 class="font-mono-retro text-xs text-white">ИГРА С ДРУГОМ 1 НА 1</h3>
+        </div>
+        <button
+          type="button"
+          onclick="closeFriendDuelModal()"
+          class="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Вы играете на своём экране, а друг открывает ссылку на своём устройстве. Кто наберёт больше очков — тот победил!
+        <span class="text-[#c8ff00] font-medium block mt-1">Правило скорости: скорость выбирает только тот из вас, кто нажмёт на неё первым — после этого она фиксируется для обоих.</span>
+      </p>
+
+      <div id="duelModalBody" class="space-y-3">
+        <!-- Заполняется скриптом -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Всплывающее уведомление (без alert) -->
+  <div
+    id="shareToast"
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-slate-900/95 border border-[#9bc700]/70 text-[#d8ff59] text-xs font-medium shadow-xl shadow-black/60 backdrop-blur-md transition-all duration-300 opacity-0 pointer-events-none translate-y-2 flex items-center gap-2"
+  >
+    <span class="w-2 h-2 rounded-full bg-[#9bc700]"></span>
+    <span id="shareToastText">Ссылка скопирована!</span>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 0. ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ ДЛЯ ИГРЫ С ДРУГОМ ПО ССЫЛКЕ (1 НА 1)
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let currentUserId = '';
+    let duelRoomId = null;
+    let duelUnsubscribe = null;
+    let duelRoomData = null;
+    let duelResultRecordedForMatch = false;
+
+    const NICKNAME_KEY = 'nokia3310_player_nickname_v1';
+    const FRIEND_LEADERBOARD_KEY = 'nokia3310_friend_wins_top3_v1';
+    const FRIEND_WINS_COUNT_KEY = 'nokia3310_friend_wins_total_v1';
+
+    let playerNickname = 'Игрок';
+    let friendTopScores = [];
+    let friendTotalWins = 0;
+
+    function getFallbackUserId() {
+      let id = sessionStorage.getItem('nokia3310_session_uid');
+      if (!id) {
+        id = (typeof crypto !== 'undefined' && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : 'player_' + Math.random().toString(36).slice(2, 11);
+        sessionStorage.setItem('nokia3310_session_uid', id);
+      }
+      return id;
+    }
+
+    async function initCloudMultiplayer() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          currentUser = auth.currentUser;
+          currentUserId = currentUser ? currentUser.uid : getFallbackUserId();
+
+          onAuthStateChanged(auth, (u) => {
+            if (u) {
+              currentUser = u;
+              currentUserId = u.uid;
+              updateProfileUI();
+            }
+          });
+        } else {
+          currentUserId = getFallbackUserId();
+        }
+      } catch (e) {
+        currentUserId = getFallbackUserId();
+      }
+
+      updateProfileUI();
+      checkUrlForDuelRoom();
+    }
+
+    // =========================================================================
+    // 1. ПРОФИЛЬ И ВКЛАДКИ (ИГРА / ПРОФИЛЬ)
+    // =========================================================================
+    function loadProfile() {
+      try {
+        const savedNick = localStorage.getItem(NICKNAME_KEY);
+        if (savedNick && savedNick.trim()) {
+          playerNickname = savedNick.trim().slice(0, 18);
+        }
+      } catch (e) {}
+
+      try {
+        const rawWins = localStorage.getItem(FRIEND_LEADERBOARD_KEY);
+        const parsed = rawWins ? JSON.parse(rawWins) : [];
+        if (Array.isArray(parsed)) {
+          friendTopScores = parsed
+            .filter((item) => item && typeof item.score === 'number' && item.score > 0)
+            .slice(0, 3);
+        }
+      } catch (e) {
+        friendTopScores = [];
+      }
+
+      try {
+        friendTotalWins = parseInt(localStorage.getItem(FRIEND_WINS_COUNT_KEY) || '0', 10) || 0;
+      } catch (e) {
+        friendTotalWins = 0;
+      }
+
+      updateProfileUI();
+      renderFriendLeaderboard();
+    }
+
+    function updateProfileUI() {
+      const headerNick = document.getElementById('headerNickname');
+      const nickInput = document.getElementById('nicknameInput');
+      const soloBestEl = document.getElementById('profileSoloBest');
+      const winsEl = document.getElementById('profileDuelWins');
+      const uidEl = document.getElementById('profileUserId');
+      const duelMeName = document.getElementById('duelMeName');
+
+      if (headerNick) headerNick.textContent = playerNickname;
+      if (nickInput && document.activeElement !== nickInput) nickInput.value = playerNickname;
+      if (soloBestEl) soloBestEl.textContent = String(highScore).padStart(4, '0');
+      if (winsEl) winsEl.textContent = String(friendTotalWins);
+      if (uidEl) uidEl.textContent = currentUserId || 'Локальный режим';
+      if (duelMeName) duelMeName.textContent = playerNickname;
+    }
+
+    window.switchTab = function (tab) {
+      const gameView = document.getElementById('gameView');
+      const profileView = document.getElementById('profileView');
+      const tabGameBtn = document.getElementById('tabGameBtn');
+      const tabProfileBtn = document.getElementById('tabProfileBtn');
+
+      if (tab === 'profile') {
+        if (gameState === 'PLAYING') {
+          togglePause();
+        }
+        updateProfileUI();
+        gameView.classList.add('hidden');
+        profileView.classList.remove('hidden');
+
+        tabProfileBtn.className = 'px-2.5 py-1.5 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
+        tabGameBtn.className = 'px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer';
+      } else {
+        profileView.classList.add('hidden');
+        gameView.classList.remove('hidden');
+
+        tabGameBtn.className = 'px-2.5 py-1.5 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
+        tabProfileBtn.className = 'px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer';
+        drawFrame();
+      }
+    };
+
+    window.saveProfileNickname = async function (e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('nicknameInput');
+      if (!input) return;
+      const val = input.value.trim().slice(0, 18);
+      playerNickname = val || 'Игрок';
+      try {
+        localStorage.setItem(NICKNAME_KEY, playerNickname);
+      } catch (err) {}
+      updateProfileUI();
+      beep(880, 45);
+      showToast(`Никнейм сохранён: ${playerNickname}`);
+
+      if (duelRoomId && db && currentUser && duelRoomData) {
+        try {
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', duelRoomId);
+          if (duelRoomData.hostId === currentUserId) {
+            await updateDoc(roomRef, { hostName: playerNickname });
+          } else if (duelRoomData.guestId === currentUserId) {
+            await updateDoc(roomRef, { guestName: playerNickname });
+          }
+        } catch (err) {}
+      }
+
+      switchTab('game');
+    };
+
+    // =========================================================================
+    // 2. ЛОГИКА ДУЭЛИ С ДРУГОМ ПО ССЫЛКЕ (1 НА 1) И ПРАВИЛО ПЕРВОЙ СКОРОСТИ
+    // =========================================================================
+    function getDuelInviteUrl(roomId) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('s');
+      url.searchParams.delete('v');
+      url.searchParams.set('room', roomId);
+      return url.toString();
+    }
+
+    window.copyFriendInviteLink = function () {
+      if (!duelRoomId) return;
+      const inviteUrl = getDuelInviteUrl(duelRoomId);
+      try {
+        window.history.replaceState({}, '', inviteUrl);
+      } catch (e) {}
+      const ok = copyTextToClipboard(inviteUrl);
+      beep(980, 45);
+      setTimeout(() => beep(1320, 65), 50);
+      showToast(ok ? 'Ссылка для друга скопирована! Отправьте её другу' : 'Ссылка для друга готова в адресной строке');
+    };
+
+    window.openFriendDuelModal = function () {
+      const modal = document.getElementById('friendDuelModal');
+      const body = document.getElementById('duelModalBody');
+      if (!modal || !body) return;
+
+      if (duelRoomId && duelRoomData) {
+        const inviteUrl = getDuelInviteUrl(duelRoomId);
+        const speedInfo = duelRoomData.speedLocked
+          ? `Зафиксирована игроком <b class="text-white">${escapeHtml(duelRoomData.speedPickedByName || 'Игрок')}</b>: <b class="text-[#c8ff00]">СКОР.${duelRoomData.speed}</b>`
+          : `Ещё не выбрана — кто первым нажмёт на скорость 1–9, тот её и задаст!`;
+
+        body.innerHTML = `
+          <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2 text-xs">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Комната:</span>
+              <span class="font-mono text-[#c8ff00]">#${escapeHtml(duelRoomId)}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Игрок 1:</span>
+              <span class="text-white font-semibold flex items-center gap-1.5">
+                <span class="w-4 h-4 rounded-[4px] bg-[#9bc700] inline-flex items-center justify-center shrink-0">
+                  <span class="w-2.5 h-2.5 grid grid-cols-2 gap-[1px]">
+                    <span class="bg-[#182100] rounded-[0.5px]"></span>
+                    <span class="bg-[#182100] rounded-[0.5px]"></span>
+                    <span class="bg-[#182100] rounded-[0.5px]"></span>
+                    <span class="bg-transparent"></span>
+                  </span>
+                </span>
+                <span>${escapeHtml(duelRoomData.hostName || 'Хост')} (${duelRoomData.hostScore || 0})</span>
+              </span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Игрок 2:</span>
+              <span class="text-amber-300 font-semibold flex items-center gap-1.5">
+                <span class="w-4 h-4 rounded-[4px] bg-[#9bc700] inline-flex items-center justify-center shrink-0">
+                  <span class="w-2.5 h-2.5 grid grid-cols-2 gap-[1px]">
+                    <span class="bg-[#182100] rounded-[0.5px]"></span>
+                    <span class="bg-[#182100] rounded-[0.5px]"></span>
+                    <span class="bg-[#182100] rounded-[0.5px]"></span>
+                    <span class="bg-transparent"></span>
+                  </span>
+                </span>
+                <span>${duelRoomData.guestId ? `${escapeHtml(duelRoomData.guestName || 'Друг')} (${duelRoomData.guestScore || 0})` : 'Ожидание друга...'}</span>
+              </span>
+            </div>
+            <div class="pt-1 border-t border-slate-800 text-[11px] text-slate-300">
+              Скорость: ${speedInfo}
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <input type="text" readonly value="${inviteUrl}" class="flex-1 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-300 font-mono" />
+            <button type="button" onclick="copyFriendInviteLink()" class="px-3 py-2 rounded-xl bg-[#9bc700] hover:bg-[#aee000] text-[#182100] font-bold text-xs cursor-pointer shrink-0">
+              Копировать
+            </button>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="resetDuelMatch()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white cursor-pointer">
+              Новый раунд 1 на 1
+            </button>
+            <button type="button" onclick="leaveFriendRoom(); closeFriendDuelModal();" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-xs font-semibold text-rose-200 cursor-pointer">
+              Выйти
+            </button>
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <button
+            type="button"
+            onclick="createFriendRoom()"
+            class="w-full py-2.5 rounded-2xl bg-[#9bc700] hover:bg-[#aee000] text-[#182100] font-bold text-xs sm:text-sm transition cursor-pointer shadow-lg shadow-lime-500/20"
+          >
+            Создать комнату и получить ссылку для друга
+          </button>
+        `;
+      }
+
+      modal.classList.remove('hidden');
+    };
+
+    window.closeFriendDuelModal = function () {
+      const modal = document.getElementById('friendDuelModal');
+      if (modal) modal.classList.add('hidden');
+    };
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.createFriendRoom = async function () {
+      if (!db || !currentUser) {
+        showToast('Подключение к серверу комнаты...');
+        return;
+      }
+      const newRoomId = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', newRoomId);
+
+      const initialData = {
+        roomId: newRoomId,
+        hostId: currentUserId,
+        hostName: playerNickname,
+        hostScore: 0,
+        hostStatus: 'READY',
+        guestId: '',
+        guestName: '',
+        guestScore: 0,
+        guestStatus: 'WAITING',
+        speed: speedLevel,
+        speedLocked: false,
+        speedPickedBy: '',
+        speedPickedByName: '',
+        matchNumber: 1,
+        updatedAt: Date.now()
+      };
+
+      try {
+        await setDoc(roomRef, initialData);
+        duelResultRecordedForMatch = false;
+        joinDuelRoomSubscription(newRoomId);
+        copyFriendInviteLink();
+        openFriendDuelModal();
+      } catch (e) {
+        showToast('Не удалось создать комнату. Попробуйте ещё раз.');
+      }
+    };
+
+    async function checkUrlForDuelRoom() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = params.get('room');
+        if (roomParam && roomParam.trim()) {
+          const cleanRoom = roomParam.trim().toUpperCase();
+          if (!db || !currentUser) return;
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', cleanRoom);
+          const snap = await getDoc(roomRef);
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data.hostId !== currentUserId && (!data.guestId || data.guestId === currentUserId)) {
+              await updateDoc(roomRef, {
+                guestId: currentUserId,
+                guestName: playerNickname,
+                guestStatus: 'READY',
+                updatedAt: Date.now()
+              });
+            }
+            joinDuelRoomSubscription(cleanRoom);
+            showToast(`Вы вошли в дуэль #${cleanRoom}!`);
+          } else {
+            showToast('Комната дуэли не найдена');
+          }
+        }
+      } catch (e) {}
+    }
+
+    function joinDuelRoomSubscription(roomId) {
+      if (duelUnsubscribe) {
+        duelUnsubscribe();
+        duelUnsubscribe = null;
+      }
+      duelRoomId = roomId;
+
+      if (!db || !currentUser) return;
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', roomId);
+
+      duelUnsubscribe = onSnapshot(
+        roomRef,
+        (snap) => {
+          if (!snap.exists()) {
+            leaveFriendRoom();
+            return;
+          }
+          const prevMatch = duelRoomData ? duelRoomData.matchNumber : null;
+          duelRoomData = snap.data();
+
+          if (prevMatch !== null && duelRoomData.matchNumber !== prevMatch) {
+            duelResultRecordedForMatch = false;
+            speedLocked = false;
+            initGameState();
+            gameState = 'START';
+            updateStatusUI();
+            drawFrame();
+          }
+
+          if (duelRoomData.speedLocked) {
+            speedLevel = duelRoomData.speed || 5;
+            speedLocked = true;
+            updateLevelButtons();
+          } else {
+            speedLocked = (gameState === 'PLAYING');
+            updateLevelButtons();
+          }
+
+          updateDuelBannerUI();
+          evaluateDuelVictory();
+          drawFrame();
+        },
+        () => {
+          showToast('Потеряно соединение с комнатой дуэли');
+        }
+      );
+    }
+
+    function updateDuelBannerUI() {
+      const banner = document.getElementById('duelBanner');
+      const dot = document.getElementById('duelStatusDot');
+      const btnLabel = document.getElementById('friendDuelBtnLabel');
+      const meName = document.getElementById('duelMeName');
+      const meScore = document.getElementById('duelMeScore');
+      const friendName = document.getElementById('duelFriendName');
+      const friendScore = document.getElementById('duelFriendScore');
+      const speedTag = document.getElementById('duelSpeedTag');
+
+      if (!banner) return;
+
+      if (!duelRoomId || !duelRoomData) {
+        banner.classList.add('hidden');
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        if (btnLabel) btnLabel.textContent = 'С другом';
+        renderFriendLeaderboard();
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-[#9bc700] animate-pulse';
+      if (btnLabel) btnLabel.textContent = `Дуэль #${duelRoomId}`;
+
+      const isHost = duelRoomData.hostId === currentUserId;
+      const myNick = isHost ? (duelRoomData.hostName || playerNickname) : (duelRoomData.guestName || playerNickname);
+      const myPts = isHost ? (duelRoomData.hostScore || 0) : (duelRoomData.guestScore || 0);
+      const oppNick = isHost
+        ? (duelRoomData.guestId ? (duelRoomData.guestName || 'Друг') : 'Ждём друга...')
+        : (duelRoomData.hostName || 'Хост');
+      const oppPts = isHost ? (duelRoomData.guestScore || 0) : (duelRoomData.hostScore || 0);
+
+      if (meName) meName.textContent = myNick;
+      if (meScore) meScore.textContent = String(myPts);
+      if (friendName) friendName.textContent = oppNick;
+      if (friendScore) friendScore.textContent = String(oppPts);
+      if (speedTag) {
+        speedTag.textContent = duelRoomData.speedLocked
+          ? `СКОР.${duelRoomData.speed}`
+          : 'ВЫБЕРИ СКОР.';
+      }
+
+      renderFriendLeaderboard();
+    }
+
+    async function syncMyDuelProgress() {
+      if (!duelRoomId || !duelRoomData || !db || !currentUser) return;
+      try {
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', duelRoomId);
+        const isHost = duelRoomData.hostId === currentUserId;
+        if (isHost) {
+          await updateDoc(roomRef, {
+            hostName: playerNickname,
+            hostScore: score,
+            hostStatus: gameState,
+            updatedAt: Date.now()
+          });
+        } else if (duelRoomData.guestId === currentUserId) {
+          await updateDoc(roomRef, {
+            guestName: playerNickname,
+            guestScore: score,
+            guestStatus: gameState,
+            updatedAt: Date.now()
+          });
+        }
+      } catch (e) {}
+    }
+
+    function evaluateDuelVictory() {
+      if (!duelRoomData || duelResultRecordedForMatch) return;
+      if (!duelRoomData.guestId) return;
+
+      const hostDone = duelRoomData.hostStatus === 'GAMEOVER';
+      const guestDone = duelRoomData.guestStatus === 'GAMEOVER';
+      if (!hostDone || !guestDone) return;
+
+      duelResultRecordedForMatch = true;
+      const isHost = duelRoomData.hostId === currentUserId;
+      const myScore = isHost ? (duelRoomData.hostScore || 0) : (duelRoomData.guestScore || 0);
+      const oppScore = isHost ? (duelRoomData.guestScore || 0) : (duelRoomData.hostScore || 0);
+      const oppName = isHost ? (duelRoomData.guestName || 'Друг') : (duelRoomData.hostName || 'Друг');
+
+      if (myScore > oppScore && myScore > 0) {
+        friendTotalWins += 1;
+        try {
+          localStorage.setItem(FRIEND_WINS_COUNT_KEY, String(friendTotalWins));
+        } catch (e) {}
+        recordFriendWinScore(myScore, duelRoomData.speed || speedLevel, oppName);
+        updateProfileUI();
+        setTickerText(`ПОБЕДА НАД ${oppName.toUpperCase()}! СЧЁТ ${myScore} : ${oppScore}`);
+        showToast(`Победа над ${oppName}! (${myScore} : ${oppScore})`);
+      } else if (myScore < oppScore) {
+        setTickerText(`ПОБЕДИЛ ${oppName.toUpperCase()} (${oppScore} : ${myScore}) — РЕВАНШ!`);
+        showToast(`В этом раунде победил ${oppName} (${oppScore} : ${myScore})`);
+      } else {
+        setTickerText(`НИЧЬЯ С ${oppName.toUpperCase()} — ${myScore} : ${oppScore}!`);
+        showToast(`Ничья! (${myScore} : ${oppScore})`);
+      }
+    }
+
+    window.resetDuelMatch = async function () {
+      if (!duelRoomId || !duelRoomData || !db || !currentUser) return;
+      try {
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', duelRoomId);
+        await updateDoc(roomRef, {
+          hostScore: 0,
+          hostStatus: 'READY',
+          guestScore: 0,
+          guestStatus: 'READY',
+          speedLocked: false,
+          speedPickedBy: '',
+          speedPickedByName: '',
+          matchNumber: (duelRoomData.matchNumber || 1) + 1,
+          updatedAt: Date.now()
+        });
+        closeFriendDuelModal();
+        showToast('Новый раунд! Выберите скорость первым');
+      } catch (e) {}
+    };
+
+    window.leaveFriendRoom = function () {
+      if (duelUnsubscribe) {
+        duelUnsubscribe();
+        duelUnsubscribe = null;
+      }
+      duelRoomId = null;
+      duelRoomData = null;
+      duelResultRecordedForMatch = false;
+      speedLocked = (gameState === 'PLAYING');
+      updateLevelButtons();
+      updateDuelBannerUI();
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('room');
+        window.history.replaceState({}, '', url.toString());
+      } catch (e) {}
+    };
+
+    // =========================================================================
+    // 3. МАТРИЧНОЕ ТАБЛО С БЕГУЩЕЙ СТРОКОЙ (ПИКСЕЛЬНЫЙ ШРИФТ 5x7)
+    // =========================================================================
+    const TICKER_STORAGE_KEY = 'nokia3310_metro_ticker_text_v1';
+    const DEFAULT_TICKER_TEXT = 'ДОБРО ПОЖАЛОВАТЬ В SNAKE 3310 — УПРАВЛЕНИЕ СТРЕЛКАМИ ИЛИ WASD, ПАУЗА — ПРОБЕЛ';
+    let tickerText = DEFAULT_TICKER_TEXT;
+    let tickerScrollX = null;
+    let tickerLastTime = 0;
+
+    const FONT_5X7 = {
+      'А': ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+      'Б': ['11111', '10000', '10000', '11110', '10001', '10001', '11110'],
+      'В': ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+      'Г': ['11111', '10000', '10000', '10000', '10000', '10000', '10000'],
+      'Д': ['00110', '01010', '01010', '01010', '01010', '11111', '10001'],
+      'Е': ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+      'Ё': ['01010', '11111', '10000', '11110', '10000', '10000', '11111'],
+      'Ж': ['10101', '10101', '01110', '00100', '01110', '10101', '10101'],
+      'З': ['01110', '10001', '00001', '00110', '00001', '10001', '01110'],
+      'И': ['10001', '10001', '10011', '10101', '11001', '10001', '10001'],
+      'Й': ['01110', '10001', '10011', '10101', '11001', '10001', '10001'],
+      'К': ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+      'Л': ['00111', '01001', '01001', '01001', '01001', '01001', '10001'],
+      'М': ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+      'Н': ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+      'О': ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+      'П': ['11111', '10001', '10001', '10001', '10001', '10001', '10001'],
+      'Р': ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+      'С': ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
+      'Т': ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+      'У': ['10001', '10001', '10001', '01111', '00001', '10001', '01110'],
+      'Ф': ['00100', '01110', '10101', '10101', '01110', '00100', '00100'],
+      'Х': ['10001', '10001', '01010', '00100', '01010', '10001', '10001'],
+      'Ц': ['10010', '10010', '10010', '10010', '10010', '11111', '00001'],
+      'Ч': ['10001', '10001', '10001', '01111', '00001', '00001', '00001'],
+      'Ш': ['10101', '10101', '10101', '10101', '10101', '10101', '11111'],
+      'Щ': ['10101', '10101', '10101', '10101', '10101', '11111', '00001'],
+      'Ъ': ['11000', '01000', '01000', '01110', '01001', '01001', '01110'],
+      'Ы': ['10001', '10001', '10001', '11101', '10011', '10011', '11101'],
+      'Ь': ['10000', '10000', '10000', '11110', '10001', '10001', '11110'],
+      'Э': ['01110', '10001', '00001', '00111', '00001', '10001', '01110'],
+      'Ю': ['10010', '10101', '10101', '11101', '10101', '10101', '10010'],
+      'Я': ['01111', '10001', '10001', '01111', '00101', '01001', '10001'],
+      'A': ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+      'B': ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+      'C': ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
+      'D': ['11100', '10010', '10001', '10001', '10001', '10010', '11100'],
+      'E': ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+      'F': ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
+      'G': ['01110', '10001', '10000', '10111', '10001', '10001', '01111'],
+      'H': ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+      'I': ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
+      'J': ['00111', '00010', '00010', '00010', '10010', '10010', '01100'],
+      'K': ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+      'L': ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+      'M': ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+      'N': ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+      'O': ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+      'P': ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+      'Q': ['01110', '10001', '10001', '10001', '10101', '10010', '01101'],
+      'R': ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+      'S': ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+      'T': ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+      'U': ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
+      'V': ['10001', '10001', '10001', '10001', '10001', '01010', '00100'],
+      'W': ['10001', '10001', '10001', '10101', '10101', '11011', '10001'],
+      'X': ['10001', '10001', '01010', '00100', '01010', '10001', '10001'],
+      'Y': ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+      'Z': ['11111', '00001', '00010', '00100', '01000', '10000', '11111'],
+      '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
+      '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+      '2': ['01110', '10001', '00001', '00110', '01000', '10000', '11111'],
+      '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+      '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+      '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+      '6': ['01110', '10000', '10000', '11110', '10001', '10001', '01110'],
+      '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+      '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+      '9': ['01110', '10001', '10001', '01111', '00001', '00001', '01110'],
+      ' ': ['000', '000', '000', '000', '000', '000', '000'],
+      '-': ['0000', '0000', '0000', '1111', '0000', '0000', '0000'],
+      '—': ['00000', '00000', '00000', '11111', '00000', '00000', '00000'],
+      '.': ['00', '00', '00', '00', '00', '11', '11'],
+      ',': ['00', '00', '00', '00', '00', '01', '10'],
+      '!': ['010', '010', '010', '010', '010', '000', '010'],
+      '?': ['01110', '10001', '00010', '00100', '00100', '00000', '00100'],
+      ':': ['00', '11', '11', '00', '11', '11', '00'],
+      '/': ['00001', '00010', '00010', '00100', '01000', '01000', '10000'],
+      '+': ['00000', '00100', '00100', '11111', '00100', '00100', '00000']
+    };
+
+    function setTickerText(rawText) {
+      const cleaned = String(rawText || '').trim().replace(/\s+/g, ' ');
+      tickerText = cleaned ? cleaned.toUpperCase() : DEFAULT_TICKER_TEXT;
+      tickerScrollX = null;
+      try {
+        localStorage.setItem(TICKER_STORAGE_KEY, tickerText);
+      } catch (e) {}
+    }
+
+    function loadTickerText() {
+      try {
+        const saved = localStorage.getItem(TICKER_STORAGE_KEY);
+        if (saved && saved.trim()) {
+          setTickerText(saved);
+          return;
+        }
+      } catch (e) {}
+      setTickerText(DEFAULT_TICKER_TEXT);
+    }
+
+    window.toggleTickerEditor = function () {
+      const form = document.getElementById('tickerEditorForm');
+      const input = document.getElementById('tickerInput');
+      if (!form || !input) return;
+      const isHidden = form.classList.contains('hidden');
+      if (isHidden) {
+        form.classList.remove('hidden');
+        input.value = tickerText;
+        input.focus();
+        input.select();
+      } else {
+        form.classList.add('hidden');
+        input.blur();
+      }
+    };
+
+    window.applyTickerText = function (e) {
+      if (e) e.preventDefault();
+      const form = document.getElementById('tickerEditorForm');
+      const input = document.getElementById('tickerInput');
+      if (input) {
+        setTickerText(input.value);
+        input.blur();
+      }
+      if (form) {
+        form.classList.add('hidden');
+      }
+      beep(880, 45);
+    };
+
+    function measureTickerCols(str) {
+      let w = 0;
+      for (let i = 0; i < str.length; i++) {
+        const glyph = FONT_5X7[str[i]] || FONT_5X7[' '];
+        w += glyph[0].length + (i < str.length - 1 ? 1 : 0);
+      }
+      return w;
+    }
+
+    function renderMetroTicker(timestamp) {
+      const mCanvas = document.getElementById('metroCanvas');
+      if (mCanvas) {
+        const mCtx = mCanvas.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = mCanvas.getBoundingClientRect();
+
+        if (rect.width > 0 && rect.height > 0) {
+          const targetW = Math.round(rect.width * dpr);
+          const targetH = Math.round(rect.height * dpr);
+          if (mCanvas.width !== targetW || mCanvas.height !== targetH) {
+            mCanvas.width = targetW;
+            mCanvas.height = targetH;
+          }
+
+          const rows = 9;
+          const cellSize = targetH / rows;
+          const cols = Math.max(20, Math.floor(targetW / cellSize));
+          const gridW = cols * cellSize;
+          const gridH = rows * cellSize;
+          const offsetX = (targetW - gridW) / 2;
+          const offsetY = (targetH - gridH) / 2;
+          const gap = Math.max(0.8, cellSize * 0.14);
+
+          const textCols = measureTickerCols(tickerText);
+          const fitsInside = textCols <= cols - 2;
+
+          let drawStartX = 0;
+          if (fitsInside) {
+            drawStartX = Math.floor((cols - textCols) / 2);
+            tickerScrollX = null;
+            tickerLastTime = timestamp || performance.now();
+          } else {
+            if (!tickerLastTime) tickerLastTime = timestamp || performance.now();
+            const dt = Math.min(0.05, ((timestamp || performance.now()) - tickerLastTime) / 1000);
+            tickerLastTime = timestamp || performance.now();
+
+            if (tickerScrollX === null) {
+              tickerScrollX = cols;
+            }
+            tickerScrollX -= 22 * dt;
+            if (tickerScrollX < -textCols) {
+              tickerScrollX = cols;
+            }
+            drawStartX = Math.floor(tickerScrollX);
+          }
+
+          const activeSet = new Uint8Array(cols * rows);
+          let cursorX = drawStartX;
+          for (let i = 0; i < tickerText.length; i++) {
+            const glyph = FONT_5X7[tickerText[i]] || FONT_5X7[' '];
+            const gw = glyph[0].length;
+            if (cursorX + gw >= 0 && cursorX < cols) {
+              for (let r = 0; r < 7; r++) {
+                const rowStr = glyph[r];
+                for (let c = 0; c < gw; c++) {
+                  if (rowStr[c] === '1') {
+                    const px = cursorX + c;
+                    const py = r + 1;
+                    if (px >= 0 && px < cols && py >= 0 && py < rows) {
+                      activeSet[py * cols + px] = 1;
+                    }
+                  }
+                }
+              }
+            }
+            cursorX += gw + 1;
+          }
+
+          mCtx.fillStyle = '#9bc700';
+          mCtx.fillRect(0, 0, targetW, targetH);
+
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const isOn = activeSet[r * cols + c] === 1;
+              mCtx.fillStyle = isOn ? '#182100' : 'rgba(24, 33, 0, 0.14)';
+              mCtx.fillRect(
+                offsetX + c * cellSize + gap * 0.5,
+                offsetY + r * cellSize + gap * 0.5,
+                cellSize - gap,
+                cellSize - gap
+              );
+            }
+          }
+        }
+      }
+      requestAnimationFrame(renderMetroTicker);
+    }
+
+    // =========================================================================
+    // 4. ЗВУКОВОЙ ДВИЖОК NOKIA (WEB AUDIO API)
+    // =========================================================================
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function beep(freq = 800, duration = 45, vol = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration / 1000);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration / 1000);
+      } catch (e) {}
+    }
+
+    function playEatSound() {
+      beep(920, 40, 0.08);
+      setTimeout(() => beep(1380, 55, 0.08), 45);
+    }
+
+    function playGameOverSound() {
+      const notes = [440, 392, 349, 293, 220];
+      notes.forEach((n, idx) => {
+        setTimeout(() => beep(n, 90, 0.09), idx * 95);
+      });
+    }
+
+    window.toggleSound = function () {
+      soundEnabled = !soundEnabled;
+      const ind = document.getElementById('soundIndicator');
+      const lbl = document.getElementById('soundLabel');
+      if (soundEnabled) {
+        ind.className = 'w-2 h-2 rounded-full bg-lime-400';
+        lbl.textContent = 'ВКЛ';
+        beep(880, 40);
+      } else {
+        ind.className = 'w-2 h-2 rounded-full bg-slate-500';
+        lbl.textContent = 'ВЫКЛ';
+      }
+    };
+
+    // =========================================================================
+    // 5. КОНСТАНТЫ И СОСТОЯНИЕ ИГРЫ SNAKE 3310 (ПРЯМОУГОЛЬНИК 100 x 68 ПИКСЕЛЕЙ)
+    // =========================================================================
+    const LCD_COLS = 100;
+    const LCD_ROWS = 68;
+    const COLOR_BG = '#9bc700';
+    const COLOR_INK = '#182100';
+    const COLOR_GHOST = 'rgba(24, 33, 0, 0.06)';
+
+    const TOP_BORDER_Y = 10;
+    const FIELD_MIN_X = 2;
+    const FIELD_MAX_X = LCD_COLS - 3; // 97
+    const FIELD_MIN_Y = TOP_BORDER_Y + 2; // 12
+    const FIELD_MAX_Y = LCD_ROWS - 4; // 64
+    const CELL_STEP = 3;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = LCD_COLS;
+    offCanvas.height = LCD_ROWS;
+    const offCtx = offCanvas.getContext('2d');
+
+    let gameState = 'START';
+    let speedLevel = 5;
+    let speedLocked = false;
+    let score = 0;
+    let highScore = 0;
+    let snake = [];
+    let dir = { x: 1, y: 0 };
+    let nextDir = { x: 1, y: 0 };
+    let food = { x: 48, y: 36 };
+    let sharedChallenge = null;
+
+    let lastStepTime = 0;
+    let animFrameId = null;
+
+    const HIGH_SCORE_KEY = 'nokia3310_snake2_highscore_v2';
+    const LEADERBOARD_KEY = 'nokia3310_snake2_top3_v1';
+    let topScores = [];
+    let toastTimer = null;
+
+    function showToast(message) {
+      const toast = document.getElementById('shareToast');
+      const textEl = document.getElementById('shareToastText');
+      if (!toast || !textEl) return;
+      textEl.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    function copyTextToClipboard(text) {
+      let copied = false;
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.setAttribute('readonly', '');
+        tempInput.style.position = 'fixed';
+        tempInput.style.left = '-9999px';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        tempInput.setSelectionRange(0, tempInput.value.length);
+        copied = document.execCommand('copy');
+        document.body.removeChild(tempInput);
+      } catch (e) {
+        copied = false;
+      }
+      return copied;
+    }
+
+    function buildAttemptShareUrl(attemptScore, attemptSpeed) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('room');
+      url.searchParams.set('s', String(Math.max(0, Math.floor(attemptScore || 0))));
+      url.searchParams.set('v', String(Math.min(9, Math.max(1, Math.floor(attemptSpeed || 5)))));
+      return url.toString();
+    }
+
+    window.shareAttempt = function (attemptScore, attemptSpeed) {
+      const s = Math.max(0, Math.floor(attemptScore || 0));
+      const v = Math.min(9, Math.max(1, Math.floor(attemptSpeed || 5)));
+      const shareUrl = buildAttemptShareUrl(s, v);
+      try {
+        window.history.replaceState({}, '', shareUrl);
+      } catch (e) {}
+      const ok = copyTextToClipboard(shareUrl);
+      beep(980, 45);
+      setTimeout(() => beep(1320, 65), 50);
+      if (ok) {
+        showToast(`Ссылка на попытку (${s} очк. • СКОР.${v}) скопирована!`);
+      } else {
+        showToast(`Ссылка обновлена в адресной строке (${s} очк.)`);
+      }
+    };
+
+    function checkUrlSharedAttempt() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('room')) return;
+        const sRaw = params.get('s');
+        const vRaw = params.get('v');
+        if (sRaw !== null) {
+          const parsedS = parseInt(sRaw, 10);
+          const parsedV = parseInt(vRaw || '5', 10);
+          if (!Number.isNaN(parsedS) && parsedS > 0) {
+            const safeV = (!Number.isNaN(parsedV) && parsedV >= 1 && parsedV <= 9) ? parsedV : 5;
+            sharedChallenge = { score: parsedS, speed: safeV };
+            speedLevel = safeV;
+            recordScoreInLeaderboard(parsedS, safeV);
+            setTickerText(`ВЫЗОВ ПО ССЫЛКЕ: ПОБЕЙ РЕЗУЛЬТАТ ${parsedS} ОЧК. НА СКОР.${safeV}!`);
+          }
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 6. ГРАФИКИ ТОП-3 (СЛЕВА: ОДИНОЧНЫЙ СОЛО, СПРАВА: ПОБЕДЫ НАД ДРУГОМ)
+    // =========================================================================
+    function loadLeaderboard() {
+      try {
+        const raw = localStorage.getItem(LEADERBOARD_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+          topScores = parsed
+            .filter((item) => item && typeof item.score === 'number' && item.score > 0)
+            .slice(0, 3);
+        }
+      } catch (e) {
+        topScores = [];
+      }
+      if (topScores.length === 0 && highScore > 0) {
+        topScores = [{ score: highScore, speed: speedLevel }];
+      }
+      renderLeaderboard();
+    }
+
+    function saveLeaderboard() {
+      try {
+        localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(topScores));
+      } catch (e) {}
+    }
+
+    function recordScoreInLeaderboard(newScore, speed) {
+      if (!newScore || newScore <= 0) return;
+      topScores.push({ score: newScore, speed: speed || 5, ts: Date.now() });
+      topScores.sort((a, b) => b.score - a.score || b.speed - a.speed);
+      topScores = topScores.slice(0, 3);
+      saveLeaderboard();
+      renderLeaderboard();
+    }
+
+    window.resetLeaderboard = function () {
+      topScores = [];
+      highScore = 0;
+      try {
+        localStorage.removeItem(LEADERBOARD_KEY);
+        localStorage.removeItem(HIGH_SCORE_KEY);
+      } catch (e) {}
+      renderLeaderboard();
+      updateProfileUI();
+      beep(520, 45);
+      drawFrame();
+    };
+
+    function recordFriendWinScore(winScore, speed, opponentName) {
+      if (!winScore || winScore <= 0) return;
+      friendTopScores.push({
+        score: winScore,
+        speed: speed || 5,
+        opponent: opponentName || 'Друг',
+        ts: Date.now()
+      });
+      friendTopScores.sort((a, b) => b.score - a.score || b.speed - a.speed);
+      friendTopScores = friendTopScores.slice(0, 3);
+      try {
+        localStorage.setItem(FRIEND_LEADERBOARD_KEY, JSON.stringify(friendTopScores));
+      } catch (e) {}
+      renderFriendLeaderboard();
+    }
+
+    window.resetFriendLeaderboard = function () {
+      friendTopScores = [];
+      try {
+        localStorage.removeItem(FRIEND_LEADERBOARD_KEY);
+      } catch (e) {}
+      renderFriendLeaderboard();
+      beep(520, 45);
+    };
+
+    function renderLeaderboard() {
+      const container = document.getElementById('leaderboardList');
+      if (!container) return;
+
+      const slots = [0, 1, 2];
+      const maxScore = Math.max(1, ...topScores.map((item) => item.score || 0));
+
+      const barThemes = [
+        {
+          rank: '1',
+          rankColor: 'text-[#c8ff00]',
+          barFill: 'bg-gradient-to-t from-[#7ea300] via-[#9bc700] to-[#d0ff29]',
+          barBorder: 'border-[#e4ff7a]/80',
+          barGlow: 'shadow-[0_0_16px_rgba(155,199,0,0.4)]',
+          scoreColor: 'text-white'
+        },
+        {
+          rank: '2',
+          rankColor: 'text-slate-300',
+          barFill: 'bg-gradient-to-t from-[#5d7800] via-[#7da100] to-[#a8d600]',
+          barBorder: 'border-[#9bc700]/55',
+          barGlow: '',
+          scoreColor: 'text-slate-200'
+        },
+        {
+          rank: '3',
+          rankColor: 'text-slate-400',
+          barFill: 'bg-gradient-to-t from-[#435700] via-[#5c7800] to-[#7fa300]',
+          barBorder: 'border-[#9bc700]/35',
+          barGlow: '',
+          scoreColor: 'text-slate-300'
+        }
+      ];
+
+      const barsHtml = slots.map((idx) => {
+        const entry = topScores[idx];
+        const theme = barThemes[idx];
+        const hasValue = Boolean(entry && entry.score > 0);
+        const heightPercent = hasValue ? Math.max(18, Math.round((entry.score / maxScore) * 100)) : 8;
+        const formattedScore = hasValue ? String(entry.score).padStart(3, '0') : '---';
+        const speedText = hasValue ? `СКОР.${entry.speed}` : 'ПУСТО';
+        const shareAction = hasValue
+          ? `<button type="button" onclick="shareAttempt(${entry.score}, ${entry.speed})" title="Поделиться попыткой по ссылке" class="mt-1 px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-[#9bc700] text-slate-300 hover:text-[#182100] text-[8px] font-semibold transition flex items-center justify-center gap-0.5 cursor-pointer w-full">
+              <svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span>Ссылка</span>
+            </button>`
+          : `<span class="mt-1 h-[17px] block"></span>`;
+
+        return `
+          <div class="flex-1 flex flex-col items-center min-w-0">
+            <span class="font-mono-retro text-[8px] sm:text-[9px] ${theme.scoreColor} mb-1 tracking-tight">
+              ${formattedScore}
+            </span>
+            <div class="w-full h-24 sm:h-32 flex items-end justify-center px-1 relative">
+              <div
+                style="height: ${heightPercent}%"
+                class="w-full max-w-[34px] rounded-t-lg border-t border-x transition-all duration-500 ease-out flex items-start justify-center pt-1 ${
+                  hasValue
+                    ? `${theme.barFill} ${theme.barBorder} ${theme.barGlow}`
+                    : 'bg-slate-800/40 border-slate-700/40 border-dashed'
+                }"
+              >
+                <span class="font-mono-retro text-[7px] ${hasValue ? 'text-[#182100]' : 'text-slate-600'}">
+                  #${theme.rank}
+                </span>
+              </div>
+            </div>
+            <div class="w-full pt-1 mt-0.5 border-t border-slate-800/90 text-center">
+              <span class="block text-[8px] font-semibold uppercase tracking-wider ${hasValue ? theme.rankColor : 'text-slate-600'}">
+                ${speedText}
+              </span>
+              ${shareAction}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const activeScore = score > 0 ? score : (topScores[0] ? topScores[0].score : 0);
+      const activeSpeed = score > 0 ? speedLevel : (topScores[0] ? topScores[0].speed : speedLevel);
+
+      container.innerHTML = `
+        <div class="relative bg-slate-950/65 rounded-2xl p-2 border border-slate-800/80">
+          <div class="pointer-events-none absolute inset-x-2.5 top-6 h-24 sm:h-32 flex flex-col justify-between opacity-20">
+            <div class="border-b border-dashed border-slate-400 w-full"></div>
+            <div class="border-b border-dashed border-slate-400 w-full"></div>
+            <div class="border-b border-dashed border-slate-400 w-full"></div>
+          </div>
+          <div class="relative z-10 flex items-end justify-between gap-1.5">
+            ${barsHtml}
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="shareAttempt(${activeScore}, ${activeSpeed})"
+          class="mt-2 w-full py-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-[#9bc700] text-[#c8ff00] hover:text-[#182100] border border-[#9bc700]/45 text-[10px] font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span>Поделиться попыткой</span>
+        </button>
+      `;
+    }
+
+    function renderFriendLeaderboard() {
+      const container = document.getElementById('friendLeaderboardList');
+      if (!container) return;
+
+      const slots = [0, 1, 2];
+      const maxScore = Math.max(1, ...friendTopScores.map((item) => item.score || 0));
+
+      const barThemes = [
+        {
+          rank: '1',
+          rankColor: 'text-amber-300',
+          barFill: 'bg-gradient-to-t from-amber-600 via-amber-400 to-yellow-200',
+          barBorder: 'border-amber-200/80',
+          barGlow: 'shadow-[0_0_16px_rgba(251,191,36,0.35)]',
+          scoreColor: 'text-white'
+        },
+        {
+          rank: '2',
+          rankColor: 'text-slate-300',
+          barFill: 'bg-gradient-to-t from-amber-800 via-amber-600 to-amber-400',
+          barBorder: 'border-amber-400/50',
+          barGlow: '',
+          scoreColor: 'text-slate-200'
+        },
+        {
+          rank: '3',
+          rankColor: 'text-slate-400',
+          barFill: 'bg-gradient-to-t from-amber-950 via-amber-800 to-amber-600',
+          barBorder: 'border-amber-500/35',
+          barGlow: '',
+          scoreColor: 'text-slate-300'
+        }
+      ];
+
+      const barsHtml = slots.map((idx) => {
+        const entry = friendTopScores[idx];
+        const theme = barThemes[idx];
+        const hasValue = Boolean(entry && entry.score > 0);
+        const heightPercent = hasValue ? Math.max(18, Math.round((entry.score / maxScore) * 100)) : 8;
+        const formattedScore = hasValue ? String(entry.score).padStart(3, '0') : '---';
+        const speedText = hasValue ? `СКОР.${entry.speed}` : 'ПУСТО';
+        const oppLabel = hasValue ? escapeHtml(entry.opponent || 'Друг') : '—';
+
+        return `
+          <div class="flex-1 flex flex-col items-center min-w-0">
+            <span class="font-mono-retro text-[8px] sm:text-[9px] ${theme.scoreColor} mb-1 tracking-tight">
+              ${formattedScore}
+            </span>
+            <div class="w-full h-24 sm:h-32 flex items-end justify-center px-1 relative">
+              <div
+                style="height: ${heightPercent}%"
+                class="w-full max-w-[34px] rounded-t-lg border-t border-x transition-all duration-500 ease-out flex items-start justify-center pt-1 ${
+                  hasValue
+                    ? `${theme.barFill} ${theme.barBorder} ${theme.barGlow}`
+                    : 'bg-slate-800/40 border-slate-700/40 border-dashed'
+                }"
+              >
+                <span class="font-mono-retro text-[7px] ${hasValue ? 'text-slate-950' : 'text-slate-600'}">
+                  #${theme.rank}
+                </span>
+              </div>
+            </div>
+            <div class="w-full pt-1 mt-0.5 border-t border-slate-800/90 text-center">
+              <span class="block text-[8px] font-semibold uppercase tracking-wider ${hasValue ? theme.rankColor : 'text-slate-600'}">
+                ${speedText}
+              </span>
+              <span class="block text-[8px] text-slate-400 truncate mt-0.5 px-0.5" title="${oppLabel}">
+                ${oppLabel}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="relative bg-slate-950/65 rounded-2xl p-2 border border-slate-800/80">
+          <div class="pointer-events-none absolute inset-x-2.5 top-6 h-24 sm:h-32 flex flex-col justify-between opacity-20">
+            <div class="border-b border-dashed border-slate-400 w-full"></div>
+            <div class="border-b border-dashed border-slate-400 w-full"></div>
+            <div class="border-b border-dashed border-slate-400 w-full"></div>
+          </div>
+          <div class="relative z-10 flex items-end justify-between gap-1.5">
+            ${barsHtml}
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="openFriendDuelModal()"
+          class="mt-2 w-full py-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-amber-400 text-amber-300 hover:text-slate-950 border border-amber-400/45 text-[10px] font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span>${duelRoomId ? 'Комната дуэли #' + duelRoomId : 'Играть с другом 1 на 1'}</span>
+        </button>
+      `;
+    }
+
+    function loadHighScore() {
+      try {
+        const saved = localStorage.getItem(HIGH_SCORE_KEY);
+        if (saved) highScore = parseInt(saved, 10) || 0;
+      } catch (e) {}
+    }
+
+    function saveHighScore(val) {
+      if (val > highScore) {
+        highScore = val;
+        try {
+          localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+        } catch (e) {}
+        updateProfileUI();
+      }
+    }
+
+    function getStepInterval() {
+      return Math.max(42, 235 - (speedLevel - 1) * 23);
+    }
+
+    function buildSpeedButtons() {
+      const container = document.getElementById('speedLevels');
+      if (!container) return;
+      container.querySelectorAll('.ios-glass-btn').forEach((el) => el.remove());
+
+      for (let i = 1; i <= 9; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = i;
+        btn.dataset.level = i;
+        btn.className = 'ios-glass-btn';
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setSpeedLevel(i);
+        });
+        container.appendChild(btn);
+      }
+
+      let isDraggingSlider = false;
+      const updateFromClientX = (clientX) => {
+        if (speedLocked) return;
+        const rect = container.getBoundingClientRect();
+        if (!rect.width) return;
+        const ratio = Math.max(0, Math.min(0.9999, (clientX - rect.left) / rect.width));
+        const lvl = Math.floor(ratio * 9) + 1;
+        setSpeedLevel(lvl, true);
+      };
+
+      container.addEventListener('pointerdown', (e) => {
+        if (speedLocked) {
+          showToast('Скорость уже зафиксирована!');
+          return;
+        }
+        isDraggingSlider = true;
+        container.classList.add('dragging');
+        if (container.setPointerCapture) {
+          try { container.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        updateFromClientX(e.clientX);
+      });
+
+      container.addEventListener('pointermove', (e) => {
+        if (!isDraggingSlider || speedLocked) return;
+        updateFromClientX(e.clientX);
+      });
+
+      const stopDrag = (e) => {
+        if (!isDraggingSlider) return;
+        isDraggingSlider = false;
+        container.classList.remove('dragging');
+        if (e && container.releasePointerCapture) {
+          try { container.releasePointerCapture(e.pointerId); } catch (err) {}
+        }
+      };
+
+      container.addEventListener('pointerup', stopDrag);
+      container.addEventListener('pointercancel', stopDrag);
+
+      updateLevelButtons();
+    }
+
+    function updateLevelButtons() {
+      const container = document.getElementById('speedLevels');
+      const thumb = document.getElementById('speedGlassThumb');
+      const lockHint = document.getElementById('speedLockHint');
+
+      if (container) {
+        container.setAttribute('aria-valuenow', String(speedLevel));
+        if (speedLocked) {
+          container.classList.add('locked');
+        } else {
+          container.classList.remove('locked');
+        }
+      }
+
+      if (lockHint) {
+        if (duelRoomId && duelRoomData && duelRoomData.speedLocked) {
+          lockHint.textContent = `Задал ${duelRoomData.speedPickedByName || 'игрок'}`;
+          lockHint.className = 'text-[9px] text-amber-300 font-medium';
+        } else if (speedLocked) {
+          lockHint.textContent = 'Фиксирована';
+          lockHint.className = 'text-[9px] text-amber-300 font-medium';
+        } else {
+          lockHint.textContent = 'Открыта';
+          lockHint.className = 'text-[9px] text-[#9bc700] font-medium';
+        }
+      }
+
+      if (thumb) {
+        thumb.style.transform = `translateX(${(speedLevel - 1) * 100}%)`;
+      }
+      document.querySelectorAll('#speedLevels .ios-glass-btn').forEach((btn) => {
+        const lvl = Number(btn.dataset.level);
+        if (lvl === speedLevel) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+    }
+
+    window.setSpeedLevel = async function (lvl, silentRepeat = false) {
+      if (speedLocked) {
+        if (!silentRepeat) {
+          showToast('Скорость зафиксирована на этот раунд!');
+        }
+        return;
+      }
+      const clamped = Math.min(9, Math.max(1, lvl));
+      const changed = clamped !== speedLevel;
+      speedLevel = clamped;
+
+      if (duelRoomId && duelRoomData && db && currentUser && !duelRoomData.speedLocked) {
+        speedLocked = true;
+        updateLevelButtons();
+        beep(650 + clamped * 55, 35);
+        showToast(`Вы первым выбрали СКОР.${clamped} для обоих игроков!`);
+        try {
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', duelRoomId);
+          await updateDoc(roomRef, {
+            speed: clamped,
+            speedLocked: true,
+            speedPickedBy: currentUserId,
+            speedPickedByName: playerNickname,
+            updatedAt: Date.now()
+          });
+        } catch (e) {}
+        return;
+      }
+
+      updateLevelButtons();
+      if (!silentRepeat || changed) {
+        beep(650 + clamped * 55, 35);
+      }
+      if (gameState !== 'PLAYING') {
+        drawFrame();
+      }
+    };
+
+    // =========================================================================
+    // 7. ИГРОВАЯ МЕХАНИКА (ЗМЕЙКА + ЗАПОЛНЕННЫЙ КРУЖОЧЕК ЕДЫ +1 ОЧКО)
+    // =========================================================================
+    function getAlignedGridCoords() {
+      const xs = [];
+      const ys = [];
+      for (let x = FIELD_MIN_X + 1; x <= FIELD_MAX_X - 1; x += CELL_STEP) xs.push(x);
+      for (let y = FIELD_MIN_Y + 1; y <= FIELD_MAX_Y - 1; y += CELL_STEP) ys.push(y);
+      return { xs, ys };
+    }
+
+    function initGameState() {
+      const { xs, ys } = getAlignedGridCoords();
+      const midX = xs[Math.floor(xs.length / 2)];
+      const midY = ys[Math.floor(ys.length / 2)];
+
+      snake = [
+        { x: midX, y: midY },
+        { x: midX - CELL_STEP, y: midY },
+        { x: midX - CELL_STEP * 2, y: midY },
+        { x: midX - CELL_STEP * 3, y: midY },
+        { x: midX - CELL_STEP * 4, y: midY }
+      ];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      score = 0;
+      spawnFood();
+    }
+
+    function spawnFood() {
+      const { xs, ys } = getAlignedGridCoords();
+      const candidates = [];
+      for (const gx of xs) {
+        for (const gy of ys) {
+          const onSnake = snake.some((seg) => Math.abs(seg.x - gx) <= 2 && Math.abs(seg.y - gy) <= 2);
+          if (!onSnake) candidates.push({ x: gx, y: gy });
+        }
+      }
+      if (candidates.length > 0) {
+        food = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+    }
+
+    window.startGame = function () {
+      initAudio();
+      initGameState();
+      gameState = 'PLAYING';
+      speedLocked = true;
+      updateLevelButtons();
+      lastStepTime = performance.now();
+      updateStatusUI();
+      renderLeaderboard();
+      syncMyDuelProgress();
+      beep(980, 55);
+      drawFrame();
+    };
+
+    window.togglePause = function () {
+      if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        beep(520, 50);
+      } else if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        lastStepTime = performance.now();
+        beep(780, 50);
+      }
+      updateStatusUI();
+      drawFrame();
+    };
+
+    function updateStatusUI() {
+      const badge = document.getElementById('statusBadge');
+      if (!badge) return;
+      if (gameState === 'START') badge.textContent = 'READY';
+      if (gameState === 'PLAYING') badge.textContent = `LVL ${speedLevel}`;
+      if (gameState === 'PAUSED') badge.textContent = 'PAUSE';
+      if (gameState === 'GAMEOVER') badge.textContent = 'OVER';
+    }
+
+    function stepSnake() {
+      dir = { ...nextDir };
+      const head = snake[0];
+      const newX = head.x + dir.x * CELL_STEP;
+      const newY = head.y + dir.y * CELL_STEP;
+
+      if (
+        newX - 1 < FIELD_MIN_X ||
+        newX + 1 > FIELD_MAX_X ||
+        newY - 1 < FIELD_MIN_Y ||
+        newY + 1 > FIELD_MAX_Y
+      ) {
+        triggerGameOver();
+        return;
+      }
+
+      const hitSelf = snake.some((seg, idx) => idx > 0 && seg.x === newX && seg.y === newY);
+      if (hitSelf) {
+        triggerGameOver();
+        return;
+      }
+
+      const newHead = { x: newX, y: newY };
+      snake.unshift(newHead);
+
+      if (newHead.x === food.x && newHead.y === food.y) {
+        score += 1;
+        saveHighScore(score);
+        playEatSound();
+        spawnFood();
+        syncMyDuelProgress();
+      } else {
+        snake.pop();
+      }
+    }
+
+    function triggerGameOver() {
+      gameState = 'GAMEOVER';
+      if (!duelRoomId || !duelRoomData || !duelRoomData.speedLocked) {
+        speedLocked = false;
+      }
+      updateLevelButtons();
+      saveHighScore(score);
+      recordScoreInLeaderboard(score, speedLevel);
+      syncMyDuelProgress();
+      updateStatusUI();
+      playGameOverSound();
+      drawFrame();
+    }
+
+    // =========================================================================
+    // 8. ОТРИСОВКА ЖИДКОКРИСТАЛЛИЧЕСКОГО ЭКРАНА NOKIA 3310 (100 x 68 ПИКСЕЛЕЙ)
+    // =========================================================================
+    const MINI_FONT = {
+      '0': ['111', '101', '101', '101', '111'],
+      '1': ['010', '110', '010', '010', '111'],
+      '2': ['111', '001', '111', '100', '111'],
+      '3': ['111', '001', '111', '001', '111'],
+      '4': ['101', '101', '111', '001', '001'],
+      '5': ['111', '100', '111', '001', '111'],
+      '6': ['111', '100', '111', '101', '111'],
+      '7': ['111', '001', '001', '010', '010'],
+      '8': ['111', '101', '111', '101', '111'],
+      '9': ['111', '101', '111', '001', '111'],
+      'A': ['010', '101', '111', '101', '101'],
+      'B': ['110', '101', '110', '101', '110'],
+      'C': ['111', '100', '100', '100', '111'],
+      'D': ['110', '101', '101', '101', '110'],
+      'E': ['111', '100', '110', '100', '111'],
+      'F': ['111', '100', '110', '100', '100'],
+      'G': ['111', '100', '101', '101', '111'],
+      'H': ['101', '101', '111', '101', '101'],
+      'I': ['111', '010', '010', '010', '111'],
+      'K': ['101', '101', '110', '101', '101'],
+      'L': ['100', '100', '100', '100', '111'],
+      'M': ['10001', '11011', '10101', '10001', '10001'],
+      'N': ['1001', '1101', '1011', '1001', '1001'],
+      'O': ['111', '101', '101', '101', '111'],
+      'P': ['111', '101', '111', '100', '100'],
+      'R': ['110', '101', '110', '101', '101'],
+      'S': ['111', '100', '111', '001', '111'],
+      'T': ['111', '010', '010', '010', '010'],
+      'U': ['101', '101', '101', '101', '111'],
+      'V': ['101', '101', '101', '101', '010'],
+      'W': ['101', '101', '101', '111', '101'],
+      'Y': ['101', '101', '010', '010', '010'],
+      'Р': ['111', '101', '111', '100', '100'],
+      'Е': ['111', '100', '110', '100', '111'],
+      'К': ['101', '101', '110', '101', '101'],
+      'О': ['111', '101', '101', '101', '111'],
+      'Д': ['011', '101', '101', '111', '101'],
+      ':': ['0', '1', '0', '1', '0'],
+      '-': ['000', '000', '111', '000', '000'],
+      ' ': ['00', '00', '00', '00', '00']
+    };
+
+    function setPx(x, y, on = true) {
+      if (x < 0 || y < 0 || x >= LCD_COLS || y >= LCD_ROWS) return;
+      offCtx.fillStyle = on ? COLOR_INK : COLOR_BG;
+      offCtx.fillRect(x, y, 1, 1);
+    }
+
+    function setFieldPx(x, y, on = true) {
+      if (x < FIELD_MIN_X || y < FIELD_MIN_Y || x > FIELD_MAX_X || y > FIELD_MAX_Y) return;
+      offCtx.fillStyle = on ? COLOR_INK : COLOR_BG;
+      offCtx.fillRect(x, y, 1, 1);
+    }
+
+    function drawPixelText(text, x, y, centered = false) {
+      const str = String(text).toUpperCase();
+      let totalW = 0;
+      for (let i = 0; i < str.length; i++) {
+        const glyph = MINI_FONT[str[i]] || MINI_FONT[' '];
+        totalW += glyph[0].length + (i < str.length - 1 ? 1 : 0);
+      }
+      let cursorX = centered ? Math.floor((LCD_COLS - totalW) / 2) : x;
+
+      for (let i = 0; i < str.length; i++) {
+        const glyph = MINI_FONT[str[i]] || MINI_FONT[' '];
+        for (let row = 0; row < glyph.length; row++) {
+          for (let col = 0; col < glyph[row].length; col++) {
+            if (glyph[row][col] === '1') {
+              setPx(cursorX + col, y + row, true);
+            }
+          }
+        }
+        cursorX += glyph[0].length + 1;
+      }
+    }
+
+    function drawHUD() {
+      const scoreStr = String(score).padStart(4, '0');
+      drawPixelText(scoreStr, 2, 2, false);
+
+      const recordStr = `РЕКОРД:${String(highScore).padStart(4, '0')}`;
+      let rw = 0;
+      for (let i = 0; i < recordStr.length; i++) {
+        rw += (MINI_FONT[recordStr[i]] || MINI_FONT[' '])[0].length + 1;
+      }
+      drawPixelText(recordStr, LCD_COLS - rw - 1, 2, false);
+
+      for (let x = 1; x < LCD_COLS - 1; x++) {
+        setPx(x, TOP_BORDER_Y, true);
+      }
+
+      const borderTop = FIELD_MIN_Y - 1;
+      const borderBottom = FIELD_MAX_Y + 1;
+      const borderLeft = FIELD_MIN_X - 1;
+      const borderRight = FIELD_MAX_X + 1;
+
+      for (let x = borderLeft; x <= borderRight; x++) {
+        setPx(x, borderTop, true);
+        setPx(x, borderBottom, true);
+      }
+      for (let y = borderTop; y <= borderBottom; y++) {
+        setPx(borderLeft, y, true);
+        setPx(borderRight, y, true);
+      }
+    }
+
+    function drawFilledFoodCircle(cx, cy) {
+      const circlePattern = [
+        '0110',
+        '1111',
+        '1111',
+        '0110'
+      ];
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          if (circlePattern[r][c] === '1') {
+            setFieldPx(cx + c - 1, cy + r - 1, true);
+          }
+        }
+      }
+    }
+
+    function drawSnakeAndFood() {
+      // 1. Среднее круглое пиксельное очко
+      drawFilledFoodCircle(food.x, food.y);
+
+      if (!snake || snake.length === 0) return;
+
+      // 2. Тело змеи: объёмная мускулистая спина (3 пикс.) с змеиным узором + плавный длинный хвост (2 -> 1 пикс.)
+      for (let i = snake.length - 1; i >= 1; i--) {
+        const seg = snake[i];
+        const prev = snake[i - 1];
+        const distFromTail = snake.length - 1 - i;
+
+        const segDx = Math.sign(prev.x - seg.x);
+        const segDy = Math.sign(prev.y - seg.y);
+        const perpX = segDy !== 0 ? 1 : 0;
+        const perpY = segDx !== 0 ? 1 : 0;
+
+        // Скруглённые суставы на поворотах без зазоров
+        if (i < snake.length - 1 && distFromTail >= 2) {
+          const next = snake[i + 1];
+          const inDx = Math.sign(seg.x - next.x);
+          const inDy = Math.sign(seg.y - next.y);
+          if (inDx !== segDx || inDy !== segDy) {
+            setFieldPx(seg.x + inDx, seg.y + inDy, true);
+            setFieldPx(seg.x - segDx, seg.y - segDy, true);
+          }
+        }
+
+        const steps = Math.max(Math.abs(prev.x - seg.x), Math.abs(prev.y - seg.y));
+        for (let s = 0; s <= steps; s++) {
+          const px = seg.x + segDx * s;
+          const py = seg.y + segDy * s;
+
+          if (distFromTail === 0) {
+            // Острый 1-пиксельный кончик хвоста строго по центру оси
+            setFieldPx(px, py, true);
+          } else if (distFromTail === 1) {
+            // Симметричная тонкая часть хвоста: 1 пиксель в начале, симметричное расширение 3 пикс. у стыка
+            setFieldPx(px, py, true);
+            if (s === steps) {
+              setFieldPx(px + perpX, py + perpY, true);
+              setFieldPx(px - perpX, py - perpY, true);
+            }
+          } else if (distFromTail === 2) {
+            // Симметричный переход к туловищу строго по центральной оси
+            setFieldPx(px, py, true);
+            if (s >= 1) {
+              setFieldPx(px + perpX, py + perpY, true);
+              setFieldPx(px - perpX, py - perpY, true);
+            }
+          } else {
+            // Основное объёмное туловище (3 пикселя) с контрастным узором чешуи по центру спины
+            setFieldPx(px, py, true);
+            setFieldPx(px + perpX, py + perpY, true);
+            setFieldPx(px - perpX, py - perpY, true);
+
+            if (s === 1 && i % 2 === 1) {
+              setFieldPx(px, py, false);
+            }
+          }
+        }
+      }
+
+      // 3. Крупная змеиная голова с широкими висками (5 пикс.), узкой шеей, 2 глазами и раздвоенным язычком
+      const head = snake[0];
+      const hx = head.x;
+      const hy = head.y;
+
+      if (dir.x === 1) {
+        for (let oy = -1; oy <= 1; oy++) setFieldPx(hx - 2, hy + oy, true);
+        for (let oy = -2; oy <= 2; oy++) setFieldPx(hx - 1, hy + oy, true);
+        for (let oy = -2; oy <= 2; oy++) setFieldPx(hx, hy + oy, true);
+        setFieldPx(hx, hy - 1, false);
+        setFieldPx(hx, hy + 1, false);
+        for (let oy = -1; oy <= 1; oy++) setFieldPx(hx + 1, hy + oy, true);
+        setFieldPx(hx + 2, hy, true);
+        setFieldPx(hx + 3, hy, true);
+        setFieldPx(hx + 4, hy - 1, true);
+        setFieldPx(hx + 4, hy + 1, true);
+      } else if (dir.x === -1) {
+        for (let oy = -1; oy <= 1; oy++) setFieldPx(hx + 2, hy + oy, true);
+        for (let oy = -2; oy <= 2; oy++) setFieldPx(hx + 1, hy + oy, true);
+        for (let oy = -2; oy <= 2; oy++) setFieldPx(hx, hy + oy, true);
+        setFieldPx(hx, hy - 1, false);
+        setFieldPx(hx, hy + 1, false);
+        for (let oy = -1; oy <= 1; oy++) setFieldPx(hx - 1, hy + oy, true);
+        setFieldPx(hx - 2, hy, true);
+        setFieldPx(hx - 3, hy, true);
+        setFieldPx(hx - 4, hy - 1, true);
+        setFieldPx(hx - 4, hy + 1, true);
+      } else if (dir.y === -1) {
+        for (let ox = -1; ox <= 1; ox++) setFieldPx(hx + ox, hy + 2, true);
+        for (let ox = -2; ox <= 2; ox++) setFieldPx(hx + ox, hy + 1, true);
+        for (let ox = -2; ox <= 2; ox++) setFieldPx(hx + ox, hy, true);
+        setFieldPx(hx - 1, hy, false);
+        setFieldPx(hx + 1, hy, false);
+        for (let ox = -1; ox <= 1; ox++) setFieldPx(hx + ox, hy - 1, true);
+        setFieldPx(hx, hy - 2, true);
+        setFieldPx(hx, hy - 3, true);
+        setFieldPx(hx - 1, hy - 4, true);
+        setFieldPx(hx + 1, hy - 4, true);
+      } else if (dir.y === 1) {
+        for (let ox = -1; ox <= 1; ox++) setFieldPx(hx + ox, hy - 2, true);
+        for (let ox = -2; ox <= 2; ox++) setFieldPx(hx + ox, hy - 1, true);
+        for (let ox = -2; ox <= 2; ox++) setFieldPx(hx + ox, hy, true);
+        setFieldPx(hx - 1, hy, false);
+        setFieldPx(hx + 1, hy, false);
+        for (let ox = -1; ox <= 1; ox++) setFieldPx(hx + ox, hy + 1, true);
+        setFieldPx(hx, hy + 2, true);
+        setFieldPx(hx, hy + 3, true);
+        setFieldPx(hx - 1, hy + 4, true);
+        setFieldPx(hx + 1, hy + 4, true);
+      }
+    }
+
+    function drawOverlayBox(lines) {
+      const boxW = 86;
+      const boxH = lines.length * 8 + 8;
+      const boxX = Math.floor((LCD_COLS - boxW) / 2);
+      const boxY = Math.floor((LCD_ROWS + TOP_BORDER_Y - boxH) / 2);
+
+      offCtx.fillStyle = COLOR_BG;
+      offCtx.fillRect(boxX, boxY, boxW, boxH);
+
+      for (let x = boxX; x < boxX + boxW; x++) {
+        setPx(x, boxY, true);
+        setPx(x, boxY + boxH - 1, true);
+      }
+      for (let y = boxY; y < boxY + boxH; y++) {
+        setPx(boxX, y, true);
+        setPx(boxX + boxW - 1, y, true);
+      }
+
+      lines.forEach((line, idx) => {
+        drawPixelText(line, 0, boxY + 4 + idx * 8, true);
+      });
+    }
+
+    function renderLCD() {
+      offCtx.fillStyle = COLOR_BG;
+      offCtx.fillRect(0, 0, LCD_COLS, LCD_ROWS);
+
+      drawHUD();
+
+      if (gameState === 'START') {
+        drawSnakeAndFood();
+        if (duelRoomId) {
+          drawOverlayBox(['SNAKE 3310 1V1', `ROOM: ${duelRoomId}`, `SPEED: ${speedLevel}`, 'PRESS START']);
+        } else if (sharedChallenge) {
+          drawOverlayBox(['CHALLENGE', `TARGET: ${sharedChallenge.score}`, `SPEED: ${sharedChallenge.speed}`, 'PRESS START']);
+        } else {
+          drawOverlayBox(['SNAKE 3310', `SPEED: ${speedLevel}`, 'PRESS START']);
+        }
+      } else if (gameState === 'PLAYING') {
+        drawSnakeAndFood();
+      } else if (gameState === 'PAUSED') {
+        drawSnakeAndFood();
+        drawOverlayBox(['PAUSED', 'SPACE TO RESUME']);
+      } else if (gameState === 'GAMEOVER') {
+        drawSnakeAndFood();
+        drawOverlayBox(['GAME OVER', `SCORE: ${score}`, 'PRESS START']);
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const targetW = Math.max(100, Math.round(rect.width * dpr));
+      const targetH = Math.max(68, Math.round(rect.height * dpr));
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      ctx.fillStyle = COLOR_BG;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const cellW = canvas.width / LCD_COLS;
+      const cellH = canvas.height / LCD_ROWS;
+      const gapX = Math.max(0.5, cellW * 0.14);
+      const gapY = Math.max(0.5, cellH * 0.14);
+
+      const imgData = offCtx.getImageData(0, 0, LCD_COLS, LCD_ROWS).data;
+
+      for (let py = 0; py < LCD_ROWS; py++) {
+        for (let px = 0; px < LCD_COLS; px++) {
+          const idx = (py * LCD_COLS + px) * 4;
+          const isDark = imgData[idx] < 100;
+          ctx.fillStyle = isDark ? COLOR_INK : COLOR_GHOST;
+          ctx.fillRect(
+            px * cellW + gapX * 0.5,
+            py * cellH + gapY * 0.5,
+            cellW - gapX,
+            cellH - gapY
+          );
+        }
+      }
+    }
+
+    function drawFrame() {
+      renderLCD();
+    }
+
+    // =========================================================================
+    // 9. УПРАВЛЕНИЕ С КЛАВИАТУРЫ, МЫШИ И СВАЙПАМИ
+    // =========================================================================
+    window.handleDirection = function (newDirName) {
+      if (gameState !== 'PLAYING') return;
+
+      const map = {
+        UP: { x: 0, y: -1 },
+        DOWN: { x: 0, y: 1 },
+        LEFT: { x: -1, y: 0 },
+        RIGHT: { x: 1, y: 0 }
+      };
+      const candidate = map[newDirName];
+      if (!candidate) return;
+
+      if (candidate.x + dir.x === 0 && candidate.y + dir.y === 0) return;
+      if (candidate.x === nextDir.x && candidate.y === nextDir.y) return;
+
+      nextDir = candidate;
+      beep(620, 22, 0.04);
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement && (document.activeElement.id === 'tickerInput' || document.activeElement.id === 'nicknameInput')) {
+        if (e.key === 'Escape') {
+          if (document.activeElement.id === 'tickerInput') toggleTickerEditor();
+          else document.activeElement.blur();
+        }
+        return;
+      }
+
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 'ц' || e.key === 'Ц') {
+        handleDirection('UP');
+      } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S' || e.key === 'ы' || e.key === 'Ы') {
+        handleDirection('DOWN');
+      } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'ф' || e.key === 'Ф') {
+        handleDirection('LEFT');
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === 'в' || e.key === 'В') {
+        handleDirection('RIGHT');
+      } else if (e.code === 'Space' || e.key === 'p' || e.key === 'P') {
+        if (gameState === 'START' || gameState === 'GAMEOVER') {
+          startGame();
+        } else {
+          togglePause();
+        }
+      } else if (e.key === 'Enter') {
+        if (gameState !== 'PLAYING') startGame();
+      } else if (e.key >= '1' && e.key <= '9') {
+        setSpeedLevel(Number(e.key));
+      }
+    });
+
+    canvas.addEventListener('click', () => {
+      if (gameState === 'START' || gameState === 'GAMEOVER') {
+        startGame();
+      } else if (gameState === 'PAUSED') {
+        togglePause();
+      }
+    });
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length === 0) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+
+      if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+        if (gameState === 'START' || gameState === 'GAMEOVER') startGame();
+        else if (gameState === 'PAUSED') togglePause();
+        return;
+      }
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        handleDirection(dx > 0 ? 'RIGHT' : 'LEFT');
+      } else {
+        handleDirection(dy > 0 ? 'DOWN' : 'UP');
+      }
+    }, { passive: true });
+
+    // =========================================================================
+    // 10. ГЛАВНЫЙ ЦИКЛ АНИМАЦИИ
+    // =========================================================================
+    function gameLoop(timestamp) {
+      if (gameState === 'PLAYING') {
+        const interval = getStepInterval();
+        if (timestamp - lastStepTime >= interval) {
+          lastStepTime = timestamp;
+          stepSnake();
+          drawFrame();
+        }
+      }
+      animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('resize', () => {
+      drawFrame();
+    });
+
+    window.onload = function () {
+      loadTickerText();
+      loadHighScore();
+      loadProfile();
+      checkUrlSharedAttempt();
+      loadLeaderboard();
+      buildSpeedButtons();
+      initGameState();
+      updateStatusUI();
+      drawFrame();
+      requestAnimationFrame(renderMetroTicker);
+      animFrameId = requestAnimationFrame(gameLoop);
+      initCloudMultiplayer();
+    };
+  </script>
+</body>
+</html>
