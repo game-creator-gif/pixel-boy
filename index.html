@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nokia 3310 — Snake II Web Portal</title>
+  <title>Snake 3310</title>
+  <!-- Фирменный пиксельный значок во вкладке браузера (favicon) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%239bc700'/%3E%3Crect x='6' y='6' width='8' height='8' rx='1.5' fill='%23182100'/%3E%3Crect x='18' y='6' width='8' height='8' rx='1.5' fill='%23182100'/%3E%3Crect x='6' y='18' width='8' height='8' rx='1.5' fill='%23182100'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -37,7 +39,7 @@
         0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
-    /* Табло информации (как в метро, в оттенке дисплея Nokia) */
+    /* Табло информации (пиксельная матрица Nokia) */
     .metro-led-box {
       background-color: #9bc700;
       box-shadow:
@@ -141,10 +143,10 @@
 </head>
 <body class="h-screen h-[100dvh] flex flex-col overflow-hidden selection:bg-lime-400 selection:text-slate-950">
 
-  <!-- Верхняя шапка сайта: логотип, стеклянный ползунок скорости, режим с другом, профиль и звук -->
+  <!-- Верхняя шапка сайта -->
   <header class="w-full border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md shrink-0 z-30">
     <div class="w-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-3">
-      <!-- Левая группа: логотип в самом левом углу + компактный блок скорости рядом -->
+      <!-- Левая группа: логотип + ползунок скорости 1-9 -->
       <div class="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
         <!-- Логотип -->
         <div class="flex items-center gap-2 shrink-0">
@@ -159,7 +161,7 @@
           <span class="font-mono-retro text-[11px] sm:text-sm tracking-wider text-white">SNAKE 3310</span>
         </div>
 
-        <!-- Переключатель скорости 1–9 в стиле iOS-стеклышка -->
+        <!-- Переключатель скорости 1–9 -->
         <div class="flex items-center gap-2 flex-1 max-w-[230px] sm:max-w-[290px]">
           <div class="hidden xl:flex flex-col items-end shrink-0 leading-tight">
             <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Скорость</span>
@@ -171,27 +173,33 @@
         </div>
       </div>
 
-      <!-- Правая группа: Навигация / Игра с другом / Профиль / Звук -->
+      <!-- Правая группа: Соло / Пацифист / Профиль / Звук -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <!-- Вкладка: Игра -->
+        <!-- Режим: Соло -->
         <button
           id="tabGameBtn"
           type="button"
-          onclick="switchTab('game')"
+          onclick="setPlayMode('solo')"
           class="px-2.5 py-1.5 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
         >
-          <span>Игра</span>
+          <span>Соло</span>
         </button>
 
-        <!-- Кнопка: Играть с другом по ссылке -->
+        <!-- Режим: Пацифист (без смерти от стен и хвоста) -->
         <button
-          id="friendDuelBtn"
+          id="tabPacifistBtn"
           type="button"
-          onclick="openFriendDuelModal()"
+          onclick="setPlayMode('pacifist')"
+          title="Режим Пацифист: проход сквозь стены и свой хвост без проигрыша"
           class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer"
         >
-          <span id="duelStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-          <span id="friendDuelBtnLabel">С другом</span>
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <line x1="12" y1="3" x2="12" y2="21"/>
+            <line x1="12" y1="12" x2="6.2" y2="17.8"/>
+            <line x1="12" y1="12" x2="17.8" y2="17.8"/>
+          </svg>
+          <span>Пацифист</span>
         </button>
 
         <!-- Вкладка: Профиль -->
@@ -226,12 +234,12 @@
     </div>
   </header>
 
-  <!-- Основной контент сайта: строго помещается в один экран без прокрутки -->
-  <main id="gameView" class="flex-1 min-h-0 w-full max-w-[1440px] mx-auto px-3 sm:px-5 py-2 sm:py-3 flex items-center justify-center overflow-hidden">
-    <div class="w-full h-full max-h-full flex flex-col lg:flex-row items-center justify-center gap-3 sm:gap-4">
+  <!-- Основной контент сайта -->
+  <main id="gameView" class="flex-1 min-h-0 w-full max-w-[1280px] mx-auto px-3 sm:px-5 py-2 sm:py-3 flex items-center justify-center overflow-hidden">
+    <div class="w-full h-full max-h-full flex flex-col lg:flex-row items-center justify-center gap-3 sm:gap-5">
 
       <!-- Левая колонка: График ТОП-3 одиночных рекордов -->
-      <aside class="w-full max-w-[640px] lg:w-60 xl:w-64 shrink-0 order-2 lg:order-1">
+      <aside class="w-full max-w-[640px] lg:w-64 shrink-0 order-2 lg:order-1">
         <div class="lcd-bezel p-2.5 sm:p-3 rounded-3xl border border-slate-700/70">
           <div class="flex items-center justify-between mb-2 px-1">
             <div class="flex items-center gap-1.5">
@@ -248,17 +256,16 @@
             </button>
           </div>
 
-          <!-- Контейнер столбикового графика ТОП-3 соло -->
           <div id="leaderboardList" class="w-full">
             <!-- Заполняется скриптом -->
           </div>
         </div>
       </aside>
 
-      <!-- Центральный блок: Табло + Панель дуэли (если активна) + Прямоугольный игровой ЖК-дисплей -->
-      <div class="w-full max-w-[min(620px,calc((100dvh-11.5rem)*100/68))] flex-1 min-h-0 flex flex-col items-center justify-center gap-2 order-1 lg:order-2">
+      <!-- Центральный блок: Табло + Прямоугольный игровой ЖК-дисплей -->
+      <div class="w-full max-w-[min(640px,calc((100dvh-10.5rem)*100/68))] flex-1 min-h-0 flex flex-col items-center justify-center gap-2 order-1 lg:order-2">
 
-        <!-- Информационное табло с бегущей строкой как в метро -->
+        <!-- Информационное табло с бегущей строкой -->
         <div class="lcd-bezel w-full p-2 rounded-2xl border border-slate-700/70 shrink-0">
           <div class="flex items-center justify-between gap-2 mb-1 px-1">
             <div class="flex items-center gap-2">
@@ -279,7 +286,7 @@
             id="metroDisplay"
             onclick="toggleTickerEditor()"
             title="Нажмите, чтобы изменить текст табло"
-            class="metro-led-box w-full h-8 sm:h-9 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer relative p-1"
+            class="metro-led-box w-full h-10 sm:h-11 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer relative p-1"
           >
             <canvas id="metroCanvas" class="w-full h-full block"></canvas>
           </div>
@@ -302,63 +309,10 @@
           </form>
         </div>
 
-        <!-- Плашка живого счёта 1 на 1 в режиме игры с другом -->
-        <div id="duelBanner" class="hidden lcd-bezel w-full px-3 py-1.5 rounded-2xl border border-[#9bc700]/60 shrink-0">
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="px-1.5 py-0.5 rounded bg-[#9bc700] text-[#182100] font-mono-retro text-[8px]">1V1</span>
-              <span class="w-4 h-4 rounded-[4px] bg-[#9bc700] flex items-center justify-center shrink-0">
-                <span class="w-2.5 h-2.5 grid grid-cols-2 gap-[1px]">
-                  <span class="bg-[#182100] rounded-[0.5px]"></span>
-                  <span class="bg-[#182100] rounded-[0.5px]"></span>
-                  <span class="bg-[#182100] rounded-[0.5px]"></span>
-                  <span class="bg-transparent"></span>
-                </span>
-              </span>
-              <span id="duelMeName" class="font-semibold text-white truncate max-w-[80px]">Вы</span>
-              <span id="duelMeScore" class="font-mono-retro text-xs text-[#c8ff00]">0</span>
-            </div>
-
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span id="duelSpeedTag" class="font-mono-retro text-[8px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">СКОР.?</span>
-              <button
-                type="button"
-                onclick="copyFriendInviteLink()"
-                title="Скопировать ссылку для друга"
-                class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-[#9bc700] text-[#c8ff00] hover:text-[#182100] text-[10px] font-semibold transition cursor-pointer"
-              >
-                Ссылка
-              </button>
-              <button
-                type="button"
-                onclick="leaveFriendRoom()"
-                title="Выйти из дуэли"
-                class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-[10px] font-semibold transition cursor-pointer"
-              >
-                Выйти
-              </button>
-            </div>
-
-            <div class="flex items-center gap-1.5 min-w-0 justify-end">
-              <span id="duelFriendScore" class="font-mono-retro text-xs text-amber-300">0</span>
-              <span class="w-4 h-4 rounded-[4px] bg-[#9bc700] flex items-center justify-center shrink-0">
-                <span class="w-2.5 h-2.5 grid grid-cols-2 gap-[1px]">
-                  <span class="bg-[#182100] rounded-[0.5px]"></span>
-                  <span class="bg-[#182100] rounded-[0.5px]"></span>
-                  <span class="bg-[#182100] rounded-[0.5px]"></span>
-                  <span class="bg-transparent"></span>
-                </span>
-              </span>
-              <span id="duelFriendName" class="font-semibold text-slate-300 truncate max-w-[85px]">Ждём друга...</span>
-            </div>
-          </div>
-        </div>
-
         <!-- Центральный блок с прямоугольным игровым ЖК-дисплеем -->
         <div class="lcd-bezel w-full p-2.5 sm:p-3 rounded-3xl border border-slate-700/70 shrink-0">
-          <!-- Полоска над экраном -->
           <div class="flex items-center justify-between px-1 mb-1.5">
-            <span id="deviceHeaderLabel" class="font-mono-retro text-[9px] sm:text-[10px] tracking-widest text-slate-400">NOKIA 3310</span>
+            <span id="deviceHeaderLabel" class="font-mono-retro text-[9px] sm:text-[10px] tracking-widest text-slate-400">SNAKE 3310</span>
             <span id="statusBadge" class="font-mono-retro text-[9px] sm:text-[10px] text-[#9bc700]">READY</span>
           </div>
 
@@ -371,31 +325,6 @@
         </div>
 
       </div>
-
-      <!-- Правая колонка: График ТОП-3 побед над другом (всегда рядом в дуэли и в основном окне) -->
-      <aside class="w-full max-w-[640px] lg:w-60 xl:w-64 shrink-0 order-3">
-        <div class="lcd-bezel p-2.5 sm:p-3 rounded-3xl border border-slate-700/70">
-          <div class="flex items-center justify-between mb-2 px-1">
-            <div class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-              <span class="font-mono-retro text-[9px] sm:text-[10px] tracking-wider text-slate-200 uppercase">ТОП 3 ДУЭЛИ</span>
-            </div>
-            <button
-              type="button"
-              onclick="resetFriendLeaderboard()"
-              title="Сбросить график побед над друзьями"
-              class="text-[10px] font-medium text-slate-400 hover:text-rose-400 transition cursor-pointer"
-            >
-              Сброс
-            </button>
-          </div>
-
-          <!-- Контейнер столбикового графика ТОП-3 побед над друзьями -->
-          <div id="friendLeaderboardList" class="w-full">
-            <!-- Заполняется скриптом -->
-          </div>
-        </div>
-      </aside>
 
     </div>
   </main>
@@ -415,7 +344,7 @@
           </div>
           <div>
             <h2 class="font-mono-retro text-xs sm:text-sm text-white">ПРОФИЛЬ ИГРОКА</h2>
-            <p class="text-xs text-slate-400 mt-1">Ваш ник отображается в дуэлях 1 на 1 и в графиках</p>
+            <p class="text-xs text-slate-400 mt-1">Ваш никнейм и личный рекорд в Snake 3310</p>
           </div>
         </div>
         <button
@@ -441,22 +370,9 @@
           />
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800">
-            <span class="block text-[10px] uppercase tracking-wider text-slate-400">Рекорд Соло</span>
-            <span id="profileSoloBest" class="font-mono-retro text-sm text-[#c8ff00] mt-1 block">0000</span>
-          </div>
-          <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800">
-            <span class="block text-[10px] uppercase tracking-wider text-slate-400">Побед в дуэлях</span>
-            <span id="profileDuelWins" class="font-mono-retro text-sm text-amber-300 mt-1 block">0</span>
-          </div>
-        </div>
-
-        <div class="p-3 rounded-2xl bg-slate-900/70 border border-slate-800/80 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <span class="block text-[10px] uppercase tracking-wider text-slate-500">ID игрока</span>
-            <span id="profileUserId" class="text-xs font-mono text-slate-300 break-all">Загрузка...</span>
-          </div>
+        <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800">
+          <span class="block text-[10px] uppercase tracking-wider text-slate-400">Лучший рекорд Соло</span>
+          <span id="profileSoloBest" class="font-mono-retro text-base text-[#c8ff00] mt-1 block">0000</span>
         </div>
 
         <button
@@ -469,66 +385,20 @@
     </div>
   </section>
 
-  <!-- Модальное окно приглашения друга 1 на 1 -->
-  <div id="friendDuelModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="lcd-bezel w-full max-w-md p-5 rounded-3xl border border-slate-700 space-y-4">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#9bc700]"></span>
-          <h3 class="font-mono-retro text-xs text-white">ИГРА С ДРУГОМ 1 НА 1</h3>
-        </div>
-        <button
-          type="button"
-          onclick="closeFriendDuelModal()"
-          class="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center cursor-pointer"
-        >
-          ✕
-        </button>
-      </div>
-
-      <p class="text-xs text-slate-300 leading-relaxed">
-        Вы играете на своём экране, а друг открывает ссылку на своём устройстве. Кто наберёт больше очков — тот победил!
-        <span class="text-[#c8ff00] font-medium block mt-1">Правило скорости: скорость выбирает только тот из вас, кто нажмёт на неё первым — после этого она фиксируется для обоих.</span>
-      </p>
-
-      <div id="duelModalBody" class="space-y-3">
-        <!-- Заполняется скриптом -->
-      </div>
-    </div>
-  </div>
-
-  <!-- Всплывающее уведомление (без alert) -->
+  <!-- Всплывающее уведомление -->
   <div
     id="shareToast"
     class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-slate-900/95 border border-[#9bc700]/70 text-[#d8ff59] text-xs font-medium shadow-xl shadow-black/60 backdrop-blur-md transition-all duration-300 opacity-0 pointer-events-none translate-y-2 flex items-center gap-2"
   >
     <span class="w-2 h-2 rounded-full bg-[#9bc700]"></span>
-    <span id="shareToastText">Ссылка скопирована!</span>
+    <span id="shareToastText">Уведомление</span>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+  <script>
     // =========================================================================
-    // 0. ОБЛАЧНАЯ И ЛОКАЛЬНАЯ СИНХРОНИЗАЦИЯ ДЛЯ ИГРЫ С ДРУГОМ ПО ССЫЛКЕ (1 НА 1)
+    // 1. КОНСТАНТЫ И СОСТОЯНИЕ ИГРЫ
     // =========================================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let currentUserId = '';
-    let duelRoomId = null;
-    let duelUnsubscribe = null;
-    let duelRoomData = null;
-    let duelResultRecordedForMatch = false;
-    let duelBroadcast = null;
-
     const NICKNAME_KEY = 'nokia3310_player_nickname_v1';
-    const FRIEND_LEADERBOARD_KEY = 'nokia3310_friend_wins_top3_v1';
-    const FRIEND_WINS_COUNT_KEY = 'nokia3310_friend_wins_total_v1';
-    const LOCAL_ROOM_STORAGE_PREFIX = 'nokia3310_duel_room_';
     const LEADERBOARD_KEY = 'nokia3310_solo_top3_v1';
     const HIGH_SCORE_KEY = 'nokia3310_high_score_v1';
     const TICKER_TEXT_KEY = 'nokia3310_metro_ticker_v1';
@@ -554,74 +424,26 @@
     const offCtx = offCanvas.getContext('2d');
 
     let snake = [];
-    let food = { x: 20, y: 20 };
     let dir = { x: 1, y: 0 };
-    let nextDir = { x: 1, y: 0 };
+    let dirQueue = [];
+    let food = { x: 20, y: 20 };
+
     let score = 0;
     let highScore = 0;
     let speedLevel = 5;
     let speedLocked = false;
+    let playMode = 'solo'; // 'solo' | 'pacifist'
     let gameState = 'START';
     let lastStepTime = 0;
     let animFrameId = null;
     let topScores = [];
-    let friendTopScores = [];
-    let friendTotalWins = 0;
     let playerNickname = 'Игрок';
     let sharedChallenge = null;
     let soundEnabled = true;
     let audioCtx = null;
 
-    function getFallbackUserId() {
-      const key = 'nokia3310_local_uid_v1';
-      try {
-        let uid = localStorage.getItem(key);
-        if (!uid) {
-          uid = 'u_' + Math.random().toString(36).substring(2, 10);
-          localStorage.setItem(key, uid);
-        }
-        return uid;
-      } catch (e) {
-        return 'u_' + Math.random().toString(36).substring(2, 10);
-      }
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function isCloudReady() {
-      return Boolean(db && currentUser);
-    }
-
-    function saveLocalRoomSnapshot(roomId, data) {
-      if (!roomId || !data) return;
-      try {
-        localStorage.setItem(LOCAL_ROOM_STORAGE_PREFIX + roomId, JSON.stringify(data));
-      } catch (e) {}
-      if (duelBroadcast) {
-        try {
-          duelBroadcast.postMessage({ type: 'ROOM_UPDATE', roomId, data });
-        } catch (e) {}
-      }
-    }
-
-    function loadLocalRoomSnapshot(roomId) {
-      if (!roomId) return null;
-      try {
-        const raw = localStorage.getItem(LOCAL_ROOM_STORAGE_PREFIX + roomId);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-
     // =========================================================================
-    // 1. ЗВУК, УВЕДОМЛЕНИЯ, ВКЛАДКИ, ПРОФИЛЬ И БЕГУЩЕЕ ТАБЛО
+    // 2. ЗВУК, УВЕДОМЛЕНИЯ, ВКЛАДКИ И ПРОФИЛЬ
     // =========================================================================
     function initAudio() {
       if (!soundEnabled) return;
@@ -708,29 +530,39 @@
       const gameView = document.getElementById('gameView');
       const profileView = document.getElementById('profileView');
       const tabGameBtn = document.getElementById('tabGameBtn');
+      const tabPacifistBtn = document.getElementById('tabPacifistBtn');
       const tabProfileBtn = document.getElementById('tabProfileBtn');
+
+      const activeBtnClass = 'px-2.5 py-1.5 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
+      const inactiveBtnClass = 'px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer';
 
       if (tabName === 'profile') {
         if (gameView) gameView.classList.add('hidden');
         if (profileView) profileView.classList.remove('hidden');
-        if (tabGameBtn) {
-          tabGameBtn.className = 'px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer';
-        }
-        if (tabProfileBtn) {
-          tabProfileBtn.className = 'px-2.5 py-1.5 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
-        }
+        if (tabGameBtn) tabGameBtn.className = inactiveBtnClass;
+        if (tabPacifistBtn) tabPacifistBtn.className = inactiveBtnClass;
+        if (tabProfileBtn) tabProfileBtn.className = activeBtnClass;
         updateProfileUI();
       } else {
         if (profileView) profileView.classList.add('hidden');
         if (gameView) gameView.classList.remove('hidden');
-        if (tabGameBtn) {
-          tabGameBtn.className = 'px-2.5 py-1.5 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
-        }
-        if (tabProfileBtn) {
-          tabProfileBtn.className = 'px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer';
-        }
+        if (tabGameBtn) tabGameBtn.className = playMode === 'solo' ? activeBtnClass : inactiveBtnClass;
+        if (tabPacifistBtn) tabPacifistBtn.className = playMode === 'pacifist' ? activeBtnClass : inactiveBtnClass;
+        if (tabProfileBtn) tabProfileBtn.className = inactiveBtnClass;
         drawFrame();
       }
+    };
+
+    window.setPlayMode = function (mode) {
+      playMode = mode === 'pacifist' ? 'pacifist' : 'solo';
+      speedLocked = false;
+      updateLevelButtons();
+      initGameState();
+      gameState = 'START';
+      updateStatusUI();
+      switchTab('game');
+      beep(playMode === 'pacifist' ? 760 : 880, 45);
+      showToast(playMode === 'pacifist' ? 'Режим Пацифист: без проигрыша!' : 'Режим Соло');
     };
 
     function loadProfile() {
@@ -739,30 +571,18 @@
         if (savedNick && savedNick.trim()) {
           playerNickname = savedNick.trim().slice(0, 18);
         }
-        const savedFriendTop = localStorage.getItem(FRIEND_LEADERBOARD_KEY);
-        if (savedFriendTop) {
-          const parsed = JSON.parse(savedFriendTop);
-          if (Array.isArray(parsed)) friendTopScores = parsed.slice(0, 3);
-        }
-        friendTotalWins = parseInt(localStorage.getItem(FRIEND_WINS_COUNT_KEY) || '0', 10) || 0;
       } catch (e) {}
-      if (!currentUserId) currentUserId = getFallbackUserId();
       updateProfileUI();
-      renderFriendLeaderboard();
     }
 
     function updateProfileUI() {
       const headerNick = document.getElementById('headerNickname');
       const nickInput = document.getElementById('nicknameInput');
       const soloBest = document.getElementById('profileSoloBest');
-      const duelWins = document.getElementById('profileDuelWins');
-      const uidEl = document.getElementById('profileUserId');
 
       if (headerNick) headerNick.textContent = playerNickname;
       if (nickInput && document.activeElement !== nickInput) nickInput.value = playerNickname;
       if (soloBest) soloBest.textContent = String(highScore).padStart(4, '0');
-      if (duelWins) duelWins.textContent = String(friendTotalWins);
-      if (uidEl) uidEl.textContent = currentUserId || getFallbackUserId();
     }
 
     window.saveProfileNickname = function (e) {
@@ -774,15 +594,15 @@
         localStorage.setItem(NICKNAME_KEY, playerNickname);
       } catch (err) {}
       updateProfileUI();
-      updateDuelBannerUI();
-      syncMyDuelProgress();
       showToast(`Никнейм сохранён: ${playerNickname}`);
       beep(880, 45);
     };
 
-    // Бегущее табло метро
-    let tickerText = 'NOKIA 3310 SNAKE II • УПРАВЛЕНИЕ: СТРЕЛКИ / WASD • ПАУЗА: ПРОБЕЛ • ВЫБЕРИТЕ СКОРОСТЬ 1–9';
-    let tickerOffset = 0;
+    // =========================================================================
+    // 3. ПИКСЕЛЬНОЕ БЕГУЩЕЕ ТАБЛО (ЧЁТКИЙ 5-ПИКСЕЛЬНЫЙ ШРИФТ SNAKE 3310)
+    // =========================================================================
+    let tickerText = 'SNAKE 3310 * УПРАВЛЕНИЕ: СТРЕЛКИ / WASD * ПАУЗА: ПРОБЕЛ * ВЫБЕРИТЕ СКОРОСТЬ 1-9';
+    let tickerPixelOffset = 0;
     let lastTickerTime = 0;
 
     function loadTickerText() {
@@ -810,7 +630,7 @@
       const input = document.getElementById('tickerInput');
       if (input && input.value.trim()) {
         tickerText = input.value.trim();
-        tickerOffset = 0;
+        tickerPixelOffset = 0;
         try {
           localStorage.setItem(TICKER_TEXT_KEY, tickerText);
         } catch (err) {}
@@ -819,6 +639,16 @@
       const form = document.getElementById('tickerEditorForm');
       if (form) form.classList.add('hidden');
     };
+
+    function getMiniTextPixelWidth(str) {
+      const upper = String(str).toUpperCase();
+      let w = 0;
+      for (let i = 0; i < upper.length; i++) {
+        const glyph = MINI_FONT[upper[i]] || MINI_FONT[' '];
+        w += glyph[0].length + (i < upper.length - 1 ? 1 : 0);
+      }
+      return w;
+    }
 
     function renderMetroTicker(timestamp) {
       const mCanvas = document.getElementById('metroCanvas');
@@ -836,23 +666,60 @@
         const dt = lastTickerTime ? Math.min(0.05, (timestamp - lastTickerTime) / 1000) : 0.016;
         lastTickerTime = timestamp;
 
+        const mRows = 7;
+        const cellSize = h / mRows;
+        const mCols = Math.max(40, Math.ceil(w / cellSize));
+
+        const grid = Array.from({ length: mRows }, () => new Uint8Array(mCols));
+
+        const cleanStr = tickerText
+          .replace(/•/g, '*')
+          .replace(/—/g, '-')
+          .replace(/–/g, '-')
+          .toUpperCase();
+        const fullText = cleanStr + '   *   ';
+        const totalPxWidth = Math.max(24, getMiniTextPixelWidth(fullText) + 1);
+
+        tickerPixelOffset = (tickerPixelOffset + dt * 18) % totalPxWidth;
+
+        let cursorX = -Math.floor(tickerPixelOffset);
+        const textY = 1;
+
+        while (cursorX < mCols) {
+          for (let i = 0; i < fullText.length; i++) {
+            const ch = fullText[i];
+            const glyph = MINI_FONT[ch] || MINI_FONT[' '];
+            const gw = glyph[0].length;
+            if (cursorX + gw >= 0 && cursorX < mCols) {
+              for (let r = 0; r < glyph.length; r++) {
+                const py = textY + r;
+                if (py < 0 || py >= mRows) continue;
+                for (let c = 0; c < gw; c++) {
+                  const px = cursorX + c;
+                  if (px >= 0 && px < mCols && glyph[r][c] === '1') {
+                    grid[py][px] = 1;
+                  }
+                }
+              }
+            }
+            cursorX += gw + 1;
+          }
+        }
+
         mCtx.fillStyle = COLOR_BG;
         mCtx.fillRect(0, 0, w, h);
 
-        const fontSize = Math.max(10, Math.round(h * 0.56));
-        mCtx.font = `bold ${fontSize}px "Press Start 2P", monospace`;
-        mCtx.textBaseline = 'middle';
-        mCtx.fillStyle = COLOR_INK;
-
-        const sep = '   ★   ';
-        const fullText = tickerText.toUpperCase() + sep;
-        const textWidth = Math.max(100, mCtx.measureText(fullText).width);
-
-        tickerOffset = (tickerOffset + dt * 55 * dpr) % textWidth;
-        let drawX = -tickerOffset;
-        while (drawX < w + textWidth) {
-          mCtx.fillText(fullText, drawX, Math.round(h / 2) + 1);
-          drawX += textWidth;
+        const gap = Math.max(0.6, cellSize * 0.14);
+        for (let py = 0; py < mRows; py++) {
+          for (let px = 0; px < mCols; px++) {
+            mCtx.fillStyle = grid[py][px] ? COLOR_INK : COLOR_GHOST;
+            mCtx.fillRect(
+              px * cellSize + gap * 0.5,
+              py * cellSize + gap * 0.5,
+              cellSize - gap,
+              cellSize - gap
+            );
+          }
         }
       }
       requestAnimationFrame(renderMetroTicker);
@@ -873,10 +740,6 @@
 
     window.shareAttempt = function (attemptScore, attemptSpeed) {
       const url = new URL(window.location.href);
-      url.searchParams.delete('room');
-      url.searchParams.delete('hn');
-      url.searchParams.delete('hid');
-      url.searchParams.delete('sp');
       url.searchParams.set('s', String(attemptScore || 0));
       url.searchParams.set('v', String(attemptSpeed || speedLevel));
       copyTextToClipboard(url.toString());
@@ -885,484 +748,7 @@
     };
 
     // =========================================================================
-    // 2. ЛОГИКА ДУЭЛИ С ДРУГОМ ПО ССЫЛКЕ (1 НА 1) И ПРАВИЛО ПЕРВОЙ СКОРОСТИ
-    // =========================================================================
-    function getDuelInviteUrl(roomId) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('s');
-      url.searchParams.delete('v');
-      url.searchParams.set('room', roomId);
-      if (duelRoomData) {
-        if (duelRoomData.hostName) url.searchParams.set('hn', duelRoomData.hostName);
-        if (duelRoomData.hostId) url.searchParams.set('hid', duelRoomData.hostId);
-        if (duelRoomData.speedLocked) {
-          url.searchParams.set('sp', String(duelRoomData.speed || speedLevel));
-        } else {
-          url.searchParams.delete('sp');
-        }
-      }
-      return url.toString();
-    }
-
-    window.copyFriendInviteLink = function () {
-      if (!duelRoomId) return;
-      copyTextToClipboard(getDuelInviteUrl(duelRoomId));
-      showToast('Ссылка для друга скопирована!');
-      beep(960, 40);
-    };
-
-    window.openFriendDuelModal = function () {
-      const modal = document.getElementById('friendDuelModal');
-      if (!modal) return;
-      renderFriendDuelModalBody();
-      modal.classList.remove('hidden');
-    };
-
-    window.closeFriendDuelModal = function () {
-      const modal = document.getElementById('friendDuelModal');
-      if (modal) modal.classList.add('hidden');
-    };
-
-    function renderFriendDuelModalBody() {
-      const body = document.getElementById('duelModalBody');
-      if (!body) return;
-
-      if (!duelRoomId || !duelRoomData) {
-        body.innerHTML = `
-          <div class="space-y-3">
-            <button
-              type="button"
-              onclick="createFriendRoom()"
-              class="w-full py-2.5 rounded-2xl bg-[#9bc700] hover:bg-[#aee000] text-[#182100] font-bold text-xs transition cursor-pointer shadow-lg shadow-lime-500/20"
-            >
-              Создать комнату и скопировать ссылку
-            </button>
-            <form onsubmit="joinRoomByCodeForm(event)" class="flex items-center gap-2">
-              <input
-                id="joinRoomCodeInput"
-                type="text"
-                maxlength="10"
-                placeholder="Или введите код комнаты..."
-                class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white uppercase placeholder-slate-500 focus:outline-none focus:border-[#9bc700]"
-              />
-              <button
-                type="submit"
-                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer"
-              >
-                Войти
-              </button>
-            </form>
-          </div>
-        `;
-        return;
-      }
-
-      const inviteUrl = getDuelInviteUrl(duelRoomId);
-      const speedText = duelRoomData.speedLocked
-        ? `СКОР.${duelRoomData.speed} (задал ${escapeHtml(duelRoomData.speedPickedByName || 'игрок')})`
-        : 'Ещё не выбрана — кто нажмёт первым, тот задаст!';
-
-      body.innerHTML = `
-        <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2 text-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-slate-400">Комната:</span>
-            <span class="font-mono-retro text-[#c8ff00]">#${escapeHtml(duelRoomId)}</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-slate-400">Игрок 1:</span>
-            <span class="font-semibold text-white">${escapeHtml(duelRoomData.hostName || 'Хост')} (${duelRoomData.hostScore || 0})</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-slate-400">Игрок 2:</span>
-            <span class="font-semibold text-amber-300">${duelRoomData.guestName ? `${escapeHtml(duelRoomData.guestName)} (${duelRoomData.guestScore || 0})` : 'Ожидание друга...'}</span>
-          </div>
-          <div class="pt-1 border-t border-slate-800 text-[11px] text-slate-300">
-            Скорость: <span class="text-[#c8ff00] font-semibold">${speedText}</span>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <input
-            type="text"
-            readonly
-            value="${escapeHtml(inviteUrl)}"
-            class="flex-1 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-300 font-mono"
-          />
-          <button
-            type="button"
-            onclick="copyFriendInviteLink()"
-            class="px-3 py-2 rounded-xl bg-[#9bc700] hover:bg-[#aee000] text-[#182100] font-bold text-xs transition cursor-pointer shrink-0"
-          >
-            Копировать
-          </button>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            onclick="resetDuelMatch()"
-            class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer"
-          >
-            Новый раунд
-          </button>
-          <button
-            type="button"
-            onclick="leaveFriendRoom(); closeFriendDuelModal();"
-            class="px-3.5 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-700 text-xs font-semibold text-rose-200 hover:text-white transition cursor-pointer"
-          >
-            Выйти
-          </button>
-        </div>
-      `;
-    }
-
-    window.joinRoomByCodeForm = function (e) {
-      if (e) e.preventDefault();
-      const inp = document.getElementById('joinRoomCodeInput');
-      const code = inp ? inp.value.trim().toUpperCase() : '';
-      if (!code) return;
-      const url = new URL(window.location.href);
-      url.searchParams.set('room', code);
-      window.history.replaceState({}, '', url.toString());
-      checkUrlForDuelRoom();
-      closeFriendDuelModal();
-    };
-
-    function updateDuelBannerUI() {
-      const banner = document.getElementById('duelBanner');
-      const dot = document.getElementById('duelStatusDot');
-      const btnLabel = document.getElementById('friendDuelBtnLabel');
-
-      if (!duelRoomId || !duelRoomData) {
-        if (banner) banner.classList.add('hidden');
-        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-500';
-        if (btnLabel) btnLabel.textContent = 'С другом';
-        renderFriendLeaderboard();
-        return;
-      }
-
-      if (banner) banner.classList.remove('hidden');
-      if (dot) dot.className = 'w-2 h-2 rounded-full bg-[#9bc700] animate-pulse';
-      if (btnLabel) btnLabel.textContent = `#${duelRoomId}`;
-
-      const isHost = duelRoomData.hostId === currentUserId;
-      const meName = isHost ? (duelRoomData.hostName || playerNickname) : (duelRoomData.guestName || playerNickname);
-      const meScore = isHost ? (duelRoomData.hostScore || 0) : (duelRoomData.guestScore || 0);
-      const friendName = isHost ? (duelRoomData.guestName || 'Ждём друга...') : (duelRoomData.hostName || 'Друг');
-      const friendScore = isHost ? (duelRoomData.guestScore || 0) : (duelRoomData.hostScore || 0);
-
-      const meNameEl = document.getElementById('duelMeName');
-      const meScoreEl = document.getElementById('duelMeScore');
-      const friendNameEl = document.getElementById('duelFriendName');
-      const friendScoreEl = document.getElementById('duelFriendScore');
-      const speedTagEl = document.getElementById('duelSpeedTag');
-
-      if (meNameEl) meNameEl.textContent = meName;
-      if (meScoreEl) meScoreEl.textContent = String(meScore);
-      if (friendNameEl) friendNameEl.textContent = friendName;
-      if (friendScoreEl) friendScoreEl.textContent = String(friendScore);
-      if (speedTagEl) {
-        speedTagEl.textContent = duelRoomData.speedLocked ? `СКОР.${duelRoomData.speed}` : 'СКОР.?';
-      }
-
-      renderFriendLeaderboard();
-      const modal = document.getElementById('friendDuelModal');
-      if (modal && !modal.classList.contains('hidden')) {
-        renderFriendDuelModalBody();
-      }
-    }
-
-    function evaluateDuelVictory() {
-      if (!duelRoomId || !duelRoomData || duelResultRecordedForMatch) return;
-      if (!duelRoomData.guestId) return;
-      if (duelRoomData.hostStatus === 'GAMEOVER' && duelRoomData.guestStatus === 'GAMEOVER') {
-        duelResultRecordedForMatch = true;
-        const isHost = duelRoomData.hostId === currentUserId;
-        const myFinal = isHost ? (duelRoomData.hostScore || 0) : (duelRoomData.guestScore || 0);
-        const oppFinal = isHost ? (duelRoomData.guestScore || 0) : (duelRoomData.hostScore || 0);
-        const oppName = isHost ? (duelRoomData.guestName || 'Друг') : (duelRoomData.hostName || 'Друг');
-
-        if (myFinal > oppFinal && myFinal > 0) {
-          friendTotalWins += 1;
-          try {
-            localStorage.setItem(FRIEND_WINS_COUNT_KEY, String(friendTotalWins));
-          } catch (e) {}
-          updateProfileUI();
-          recordFriendWinScore(myFinal, duelRoomData.speed || speedLevel, oppName);
-          showToast(`Победа в дуэли! ${myFinal} : ${oppFinal}`);
-        } else if (myFinal < oppFinal) {
-          showToast(`Раунд окончен: ${myFinal} : ${oppFinal}`);
-        } else {
-          showToast(`Ничья в дуэли: ${myFinal} : ${oppFinal}`);
-        }
-      }
-    }
-
-    window.createFriendRoom = async function () {
-      const newRoomId = Math.random().toString(36).substring(2, 8).toUpperCase();
-      if (!currentUserId) {
-        currentUserId = getFallbackUserId();
-      }
-
-      const initialData = {
-        roomId: newRoomId,
-        hostId: currentUserId,
-        hostName: playerNickname,
-        hostScore: 0,
-        hostStatus: 'READY',
-        guestId: '',
-        guestName: '',
-        guestScore: 0,
-        guestStatus: 'WAITING',
-        speed: speedLevel,
-        speedLocked: false,
-        speedPickedBy: '',
-        speedPickedByName: '',
-        matchNumber: 1,
-        updatedAt: Date.now()
-      };
-
-      if (isCloudReady()) {
-        try {
-          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', newRoomId);
-          await setDoc(roomRef, initialData);
-          duelResultRecordedForMatch = false;
-          joinDuelRoomSubscription(newRoomId, initialData);
-          copyFriendInviteLink();
-          openFriendDuelModal();
-          return;
-        } catch (e) {}
-      }
-
-      // Автономный режим комнаты (работает на GitHub Pages и в любом браузере без внешнего сервера)
-      duelResultRecordedForMatch = false;
-      saveLocalRoomSnapshot(newRoomId, initialData);
-      joinDuelRoomSubscription(newRoomId, initialData);
-      copyFriendInviteLink();
-      openFriendDuelModal();
-    };
-
-    async function checkUrlForDuelRoom() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const roomParam = params.get('room');
-        if (!roomParam || !roomParam.trim()) return;
-
-        const cleanRoom = roomParam.trim().toUpperCase();
-        if (!currentUserId) currentUserId = getFallbackUserId();
-
-        if (isCloudReady()) {
-          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', cleanRoom);
-          const snap = await getDoc(roomRef);
-          if (snap.exists()) {
-            const data = snap.data();
-            if (data.hostId !== currentUserId && (!data.guestId || data.guestId === currentUserId)) {
-              await updateDoc(roomRef, {
-                guestId: currentUserId,
-                guestName: playerNickname,
-                guestStatus: 'READY',
-                updatedAt: Date.now()
-              });
-            }
-            joinDuelRoomSubscription(cleanRoom, data);
-            showToast(`Вы вошли в дуэль #${cleanRoom}!`);
-            return;
-          }
-        }
-
-        // Подключение к локальной / URL-комнате (для GitHub Pages или соседней вкладки)
-        let localData = loadLocalRoomSnapshot(cleanRoom);
-        if (!localData) {
-          const hostNameFromUrl = params.get('hn') || 'Друг';
-          const hostIdFromUrl = params.get('hid') || ('host_' + cleanRoom);
-          const lockedSpeedRaw = params.get('sp');
-          const hasLockedSpeed = lockedSpeedRaw !== null && !Number.isNaN(parseInt(lockedSpeedRaw, 10));
-          const parsedSpeed = hasLockedSpeed ? Math.min(9, Math.max(1, parseInt(lockedSpeedRaw, 10))) : speedLevel;
-
-          localData = {
-            roomId: cleanRoom,
-            hostId: hostIdFromUrl,
-            hostName: hostNameFromUrl,
-            hostScore: 0,
-            hostStatus: 'READY',
-            guestId: hostIdFromUrl === currentUserId ? '' : currentUserId,
-            guestName: hostIdFromUrl === currentUserId ? '' : playerNickname,
-            guestScore: 0,
-            guestStatus: hostIdFromUrl === currentUserId ? 'WAITING' : 'READY',
-            speed: parsedSpeed,
-            speedLocked: hasLockedSpeed,
-            speedPickedBy: hasLockedSpeed ? hostIdFromUrl : '',
-            speedPickedByName: hasLockedSpeed ? hostNameFromUrl : '',
-            matchNumber: 1,
-            updatedAt: Date.now()
-          };
-        } else if (localData.hostId !== currentUserId && (!localData.guestId || localData.guestId === currentUserId)) {
-          localData.guestId = currentUserId;
-          localData.guestName = playerNickname;
-          localData.guestStatus = 'READY';
-          localData.updatedAt = Date.now();
-        }
-
-        saveLocalRoomSnapshot(cleanRoom, localData);
-        joinDuelRoomSubscription(cleanRoom, localData);
-        showToast(`Вы подключились к комнате #${cleanRoom}!`);
-      } catch (e) {}
-    }
-
-    function applyIncomingDuelData(newData) {
-      if (!newData) return;
-      const prevMatch = duelRoomData ? duelRoomData.matchNumber : null;
-      duelRoomData = newData;
-
-      if (prevMatch !== null && duelRoomData.matchNumber !== prevMatch) {
-        duelResultRecordedForMatch = false;
-        speedLocked = false;
-        initGameState();
-        gameState = 'START';
-        updateStatusUI();
-        drawFrame();
-      }
-
-      if (duelRoomData.speedLocked) {
-        speedLevel = duelRoomData.speed || 5;
-        speedLocked = true;
-        updateLevelButtons();
-      } else {
-        speedLocked = (gameState === 'PLAYING');
-        updateLevelButtons();
-      }
-
-      updateDuelBannerUI();
-      evaluateDuelVictory();
-      drawFrame();
-    }
-
-    function joinDuelRoomSubscription(roomId, initialSnapshot = null) {
-      if (duelUnsubscribe) {
-        duelUnsubscribe();
-        duelUnsubscribe = null;
-      }
-      duelRoomId = roomId;
-
-      if (initialSnapshot) {
-        applyIncomingDuelData(initialSnapshot);
-      }
-
-      if (isCloudReady()) {
-        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', roomId);
-        duelUnsubscribe = onSnapshot(
-          roomRef,
-          (snap) => {
-            if (!snap.exists()) {
-              leaveFriendRoom();
-              return;
-            }
-            applyIncomingDuelData(snap.data());
-          },
-          () => {
-            showToast('Потеряно соединение с комнатой дуэли');
-          }
-        );
-        return;
-      }
-
-      // Синхронизация между вкладками браузера через BroadcastChannel и storage event
-      try {
-        if ('BroadcastChannel' in window) {
-          duelBroadcast = new BroadcastChannel('nokia3310_duel_' + roomId);
-          duelBroadcast.onmessage = (ev) => {
-            if (ev.data && ev.data.type === 'ROOM_UPDATE' && ev.data.roomId === roomId) {
-              applyIncomingDuelData(ev.data.data);
-            }
-          };
-        }
-      } catch (e) {}
-
-      const storageHandler = (ev) => {
-        if (ev.key === LOCAL_ROOM_STORAGE_PREFIX + roomId && ev.newValue) {
-          try {
-            applyIncomingDuelData(JSON.parse(ev.newValue));
-          } catch (e) {}
-        }
-      };
-      window.addEventListener('storage', storageHandler);
-
-      duelUnsubscribe = () => {
-        window.removeEventListener('storage', storageHandler);
-        if (duelBroadcast) {
-          try { duelBroadcast.close(); } catch (e) {}
-          duelBroadcast = null;
-        }
-      };
-    }
-    async function syncMyDuelProgress() {
-      if (!duelRoomId || !duelRoomData) return;
-      const isHost = duelRoomData.hostId === currentUserId;
-      const patch = isHost
-        ? {
-            hostName: playerNickname,
-            hostScore: score,
-            hostStatus: gameState,
-            updatedAt: Date.now()
-          }
-        : duelRoomData.guestId === currentUserId
-        ? {
-            guestName: playerNickname,
-            guestScore: score,
-            guestStatus: gameState,
-            updatedAt: Date.now()
-          }
-        : null;
-
-      if (!patch) return;
-
-      if (isCloudReady()) {
-        try {
-          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', duelRoomId);
-          await updateDoc(roomRef, patch);
-          return;
-        } catch (e) {}
-      }
-
-      const updated = { ...duelRoomData, ...patch };
-      applyIncomingDuelData(updated);
-      saveLocalRoomSnapshot(duelRoomId, updated);
-    }
-
-    async function initCloudMultiplayer() {
-      currentUserId = getFallbackUserId();
-      updateProfileUI();
-
-      try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          const firebaseConfig = JSON.parse(__firebase_config);
-          const app = initializeApp(firebaseConfig);
-          auth = getAuth(app);
-          db = getFirestore(app);
-
-          onAuthStateChanged(auth, async (user) => {
-            if (user) {
-              currentUser = user;
-              currentUserId = user.uid;
-              updateProfileUI();
-              await checkUrlForDuelRoom();
-            }
-          });
-
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
-          }
-          return;
-        }
-      } catch (e) {}
-
-      await checkUrlForDuelRoom();
-    }
-
-    // =========================================================================
-    // 6. ГРАФИКИ ТОП-3 (СЛЕВА: ОДИНОЧНЫЙ СОЛО, СПРАВА: ПОБЕДЫ НАД ДРУГОМ)
+    // 4. ГРАФИК ТОП-3 СОЛО
     // =========================================================================
     function loadLeaderboard() {
       try {
@@ -1399,62 +785,6 @@
         localStorage.removeItem(LEADERBOARD_KEY);
       } catch (e) {}
       renderLeaderboard();
-      beep(520, 45);
-    };
-
-    window.resetDuelMatch = async function () {
-      if (!duelRoomId || !duelRoomData) return;
-      const nextMatchData = {
-        ...duelRoomData,
-        hostScore: 0,
-        hostStatus: 'READY',
-        guestScore: 0,
-        guestStatus: 'READY',
-        speedLocked: false,
-        speedPickedBy: '',
-        speedPickedByName: '',
-        matchNumber: (duelRoomData.matchNumber || 1) + 1,
-        updatedAt: Date.now()
-      };
-
-      if (isCloudReady()) {
-        try {
-          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', duelRoomId);
-          await updateDoc(roomRef, nextMatchData);
-          closeFriendDuelModal();
-          showToast('Новый раунд! Выберите скорость первым');
-          return;
-        } catch (e) {}
-      }
-
-      saveLocalRoomSnapshot(duelRoomId, nextMatchData);
-      applyIncomingDuelData(nextMatchData);
-      closeFriendDuelModal();
-      showToast('Новый раунд! Выберите скорость первым');
-    };
-
-    function recordFriendWinScore(winScore, speed, opponentName) {
-      if (!winScore || winScore <= 0) return;
-      friendTopScores.push({
-        score: winScore,
-        speed: speed || 5,
-        opponent: opponentName || 'Друг',
-        ts: Date.now()
-      });
-      friendTopScores.sort((a, b) => b.score - a.score || b.speed - a.speed);
-      friendTopScores = friendTopScores.slice(0, 3);
-      try {
-        localStorage.setItem(FRIEND_LEADERBOARD_KEY, JSON.stringify(friendTopScores));
-      } catch (e) {}
-      renderFriendLeaderboard();
-    }
-
-    window.resetFriendLeaderboard = function () {
-      friendTopScores = [];
-      try {
-        localStorage.removeItem(FRIEND_LEADERBOARD_KEY);
-      } catch (e) {}
-      renderFriendLeaderboard();
       beep(520, 45);
     };
 
@@ -1560,101 +890,6 @@
       `;
     }
 
-    function renderFriendLeaderboard() {
-      const container = document.getElementById('friendLeaderboardList');
-      if (!container) return;
-
-      const slots = [0, 1, 2];
-      const maxScore = Math.max(1, ...friendTopScores.map((item) => item.score || 0));
-
-      const barThemes = [
-        {
-          rank: '1',
-          rankColor: 'text-amber-300',
-          barFill: 'bg-gradient-to-t from-amber-600 via-amber-400 to-yellow-200',
-          barBorder: 'border-amber-200/80',
-          barGlow: 'shadow-[0_0_16px_rgba(251,191,36,0.35)]',
-          scoreColor: 'text-white'
-        },
-        {
-          rank: '2',
-          rankColor: 'text-slate-300',
-          barFill: 'bg-gradient-to-t from-amber-800 via-amber-600 to-amber-400',
-          barBorder: 'border-amber-400/50',
-          barGlow: '',
-          scoreColor: 'text-slate-200'
-        },
-        {
-          rank: '3',
-          rankColor: 'text-slate-400',
-          barFill: 'bg-gradient-to-t from-amber-950 via-amber-800 to-amber-600',
-          barBorder: 'border-amber-500/35',
-          barGlow: '',
-          scoreColor: 'text-slate-300'
-        }
-      ];
-
-      const barsHtml = slots.map((idx) => {
-        const entry = friendTopScores[idx];
-        const theme = barThemes[idx];
-        const hasValue = Boolean(entry && entry.score > 0);
-        const heightPercent = hasValue ? Math.max(18, Math.round((entry.score / maxScore) * 100)) : 8;
-        const formattedScore = hasValue ? String(entry.score).padStart(3, '0') : '---';
-        const speedText = hasValue ? `СКОР.${entry.speed}` : 'ПУСТО';
-        const oppLabel = hasValue ? escapeHtml(entry.opponent || 'Друг') : '—';
-
-        return `
-          <div class="flex-1 flex flex-col items-center min-w-0">
-            <span class="font-mono-retro text-[8px] sm:text-[9px] ${theme.scoreColor} mb-1 tracking-tight">
-              ${formattedScore}
-            </span>
-            <div class="w-full h-24 sm:h-32 flex items-end justify-center px-1 relative">
-              <div
-                style="height: ${heightPercent}%"
-                class="w-full max-w-[34px] rounded-t-lg border-t border-x transition-all duration-500 ease-out flex items-start justify-center pt-1 ${
-                  hasValue
-                    ? `${theme.barFill} ${theme.barBorder} ${theme.barGlow}`
-                    : 'bg-slate-800/40 border-slate-700/40 border-dashed'
-                }"
-              >
-                <span class="font-mono-retro text-[7px] ${hasValue ? 'text-slate-950' : 'text-slate-600'}">
-                  #${theme.rank}
-                </span>
-              </div>
-            </div>
-            <div class="w-full pt-1 mt-0.5 border-t border-slate-800/90 text-center">
-              <span class="block text-[8px] font-semibold uppercase tracking-wider ${hasValue ? theme.rankColor : 'text-slate-600'}">
-                ${speedText}
-              </span>
-              <span class="block text-[8px] text-slate-400 truncate mt-0.5 px-0.5" title="${oppLabel}">
-                ${oppLabel}
-              </span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      container.innerHTML = `
-        <div class="relative bg-slate-950/65 rounded-2xl p-2 border border-slate-800/80">
-          <div class="pointer-events-none absolute inset-x-2.5 top-6 h-24 sm:h-32 flex flex-col justify-between opacity-20">
-            <div class="border-b border-dashed border-slate-400 w-full"></div>
-            <div class="border-b border-dashed border-slate-400 w-full"></div>
-            <div class="border-b border-dashed border-slate-400 w-full"></div>
-          </div>
-          <div class="relative z-10 flex items-end justify-between gap-1.5">
-            ${barsHtml}
-          </div>
-        </div>
-        <button
-          type="button"
-          onclick="openFriendDuelModal()"
-          class="mt-2 w-full py-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-amber-400 text-amber-300 hover:text-slate-950 border border-amber-400/45 text-[10px] font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <span>${duelRoomId ? 'Комната дуэли #' + duelRoomId : 'Играть с другом 1 на 1'}</span>
-        </button>
-      `;
-    }
-
     function loadHighScore() {
       try {
         const saved = localStorage.getItem(HIGH_SCORE_KEY);
@@ -1672,8 +907,11 @@
       }
     }
 
+    // =========================================================================
+    // 5. ПОЛЗУНОК СКОРОСТИ 1-9
+    // =========================================================================
     function getStepInterval() {
-      return Math.max(42, 235 - (speedLevel - 1) * 23);
+      return Math.max(45, 225 - (speedLevel - 1) * 21);
     }
 
     function buildSpeedButtons() {
@@ -1706,7 +944,7 @@
 
       container.addEventListener('pointerdown', (e) => {
         if (speedLocked) {
-          showToast('Скорость уже зафиксирована!');
+          showToast('Скорость зафиксирована во время игры!');
           return;
         }
         isDraggingSlider = true;
@@ -1752,10 +990,7 @@
       }
 
       if (lockHint) {
-        if (duelRoomId && duelRoomData && duelRoomData.speedLocked) {
-          lockHint.textContent = `Задал ${duelRoomData.speedPickedByName || 'игрок'}`;
-          lockHint.className = 'text-[9px] text-amber-300 font-medium';
-        } else if (speedLocked) {
+        if (speedLocked) {
           lockHint.textContent = 'Фиксирована';
           lockHint.className = 'text-[9px] text-amber-300 font-medium';
         } else {
@@ -1777,44 +1012,16 @@
       });
     }
 
-    window.setSpeedLevel = async function (lvl, silentRepeat = false) {
+    window.setSpeedLevel = function (lvl, silentRepeat = false) {
       if (speedLocked) {
         if (!silentRepeat) {
-          showToast('Скорость зафиксирована на этот раунд!');
+          showToast('Скорость зафиксирована до конца раунда!');
         }
         return;
       }
       const clamped = Math.min(9, Math.max(1, lvl));
       const changed = clamped !== speedLevel;
       speedLevel = clamped;
-
-      if (duelRoomId && duelRoomData && !duelRoomData.speedLocked) {
-        const lockPatch = {
-          speed: clamped,
-          speedLocked: true,
-          speedPickedBy: currentUserId,
-          speedPickedByName: playerNickname,
-          updatedAt: Date.now()
-        };
-        speedLocked = true;
-        updateLevelButtons();
-        beep(650 + clamped * 55, 35);
-        showToast(`Вы первым выбрали СКОР.${clamped} для обоих игроков!`);
-
-        if (isCloudReady()) {
-          try {
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'snake_duels', duelRoomId);
-            await updateDoc(roomRef, lockPatch);
-            return;
-          } catch (e) {}
-        }
-
-        const updated = { ...duelRoomData, ...lockPatch };
-        applyIncomingDuelData(updated);
-        saveLocalRoomSnapshot(duelRoomId, updated);
-        return;
-      }
-
       updateLevelButtons();
       if (!silentRepeat || changed) {
         beep(650 + clamped * 55, 35);
@@ -1825,7 +1032,7 @@
     };
 
     // =========================================================================
-    // 7. ИГРОВАЯ МЕХАНИКА (ЗМЕЙКА + ЗАПОЛНЕННЫЙ КРУЖОЧЕК ЕДЫ +1 ОЧКО)
+    // 6. ИГРОВАЯ МЕХАНИКА (СОЛО И ПАЦИФИСТ)
     // =========================================================================
     function getAlignedGridCoords() {
       const xs = [];
@@ -1848,7 +1055,7 @@
         { x: midX - CELL_STEP * 4, y: midY }
       ];
       dir = { x: 1, y: 0 };
-      nextDir = { x: 1, y: 0 };
+      dirQueue = [];
       score = 0;
       spawnFood();
     }
@@ -1867,16 +1074,19 @@
       }
     }
 
-    window.startGame = function () {
+    window.startGame = function (initialDir = null) {
       initAudio();
       initGameState();
+      if (initialDir && !(initialDir.x === -1 && initialDir.y === 0)) {
+        dir = { ...initialDir };
+        dirQueue = [{ ...initialDir }];
+      }
       gameState = 'PLAYING';
       speedLocked = true;
       updateLevelButtons();
       lastStepTime = performance.now();
       updateStatusUI();
       renderLeaderboard();
-      syncMyDuelProgress();
       beep(980, 55);
       drawFrame();
     };
@@ -1896,33 +1106,46 @@
 
     function updateStatusUI() {
       const badge = document.getElementById('statusBadge');
-      if (!badge) return;
-      if (gameState === 'START') badge.textContent = 'READY';
-      if (gameState === 'PLAYING') badge.textContent = `LVL ${speedLevel}`;
-      if (gameState === 'PAUSED') badge.textContent = 'PAUSE';
-      if (gameState === 'GAMEOVER') badge.textContent = 'OVER';
+      const headerLabel = document.getElementById('deviceHeaderLabel');
+      if (headerLabel) {
+        headerLabel.textContent = playMode === 'pacifist' ? 'SNAKE 3310 • PEACE' : 'SNAKE 3310';
+      }
+      if (badge) {
+        if (gameState === 'START') badge.textContent = playMode === 'pacifist' ? 'PEACE' : 'READY';
+        if (gameState === 'PLAYING') badge.textContent = playMode === 'pacifist' ? `PEACE ${speedLevel}` : `LVL ${speedLevel}`;
+        if (gameState === 'PAUSED') badge.textContent = 'PAUSE';
+        if (gameState === 'GAMEOVER') badge.textContent = 'OVER';
+      }
     }
 
     function stepSnake() {
-      dir = { ...nextDir };
-      const head = snake[0];
-      const newX = head.x + dir.x * CELL_STEP;
-      const newY = head.y + dir.y * CELL_STEP;
-
-      if (
-        newX - 1 < FIELD_MIN_X ||
-        newX + 1 > FIELD_MAX_X ||
-        newY - 1 < FIELD_MIN_Y ||
-        newY + 1 > FIELD_MAX_Y
-      ) {
-        triggerGameOver();
-        return;
+      if (dirQueue.length > 0) {
+        dir = dirQueue.shift();
       }
+      const head = snake[0];
+      let newX = head.x + dir.x * CELL_STEP;
+      let newY = head.y + dir.y * CELL_STEP;
 
-      const hitSelf = snake.some((seg, idx) => idx > 0 && seg.x === newX && seg.y === newY);
-      if (hitSelf) {
-        triggerGameOver();
-        return;
+      if (playMode === 'pacifist') {
+        // В режиме Пацифист змейка проходит сквозь стены на другую сторону и не разбивается о хвост
+        const { xs, ys } = getAlignedGridCoords();
+        if (newX < xs[0]) newX = xs[xs.length - 1];
+        else if (newX > xs[xs.length - 1]) newX = xs[0];
+
+        if (newY < ys[0]) newY = ys[ys.length - 1];
+        else if (newY > ys[ys.length - 1]) newY = ys[0];
+      } else {
+        const hitWall =
+          newX - 1 < FIELD_MIN_X ||
+          newX + 1 > FIELD_MAX_X ||
+          newY - 1 < FIELD_MIN_Y ||
+          newY + 1 > FIELD_MAX_Y;
+        const hitSelf = snake.some((seg, idx) => idx > 0 && seg.x === newX && seg.y === newY);
+
+        if (hitWall || hitSelf) {
+          triggerGameOver();
+          return;
+        }
       }
 
       const newHead = { x: newX, y: newY };
@@ -1930,10 +1153,11 @@
 
       if (newHead.x === food.x && newHead.y === food.y) {
         score += 1;
-        saveHighScore(score);
+        if (playMode === 'solo') {
+          saveHighScore(score);
+        }
         playEatSound();
         spawnFood();
-        syncMyDuelProgress();
       } else {
         snake.pop();
       }
@@ -1941,20 +1165,19 @@
 
     function triggerGameOver() {
       gameState = 'GAMEOVER';
-      if (!duelRoomId || !duelRoomData || !duelRoomData.speedLocked) {
-        speedLocked = false;
-      }
+      speedLocked = false;
       updateLevelButtons();
-      saveHighScore(score);
-      recordScoreInLeaderboard(score, speedLevel);
-      syncMyDuelProgress();
+      if (playMode === 'solo') {
+        saveHighScore(score);
+        recordScoreInLeaderboard(score, speedLevel);
+      }
       updateStatusUI();
       playGameOverSound();
       drawFrame();
     }
 
     // =========================================================================
-    // 8. ОТРИСОВКА ЖИДКОКРИСТАЛЛИЧЕСКОГО ЭКРАНА NOKIA 3310 (100 x 68 ПИКСЕЛЕЙ)
+    // 7. ОТРИСОВКА ЖК-ЭКРАНА SNAKE 3310 (100 x 68 ПИКСЕЛЕЙ)
     // =========================================================================
     const MINI_FONT = {
       '0': ['111', '101', '101', '101', '111'],
@@ -1976,26 +1199,67 @@
       'G': ['111', '100', '101', '101', '111'],
       'H': ['101', '101', '111', '101', '101'],
       'I': ['111', '010', '010', '010', '111'],
+      'J': ['001', '001', '001', '101', '111'],
       'K': ['101', '101', '110', '101', '101'],
       'L': ['100', '100', '100', '100', '111'],
       'M': ['10001', '11011', '10101', '10001', '10001'],
       'N': ['1001', '1101', '1011', '1001', '1001'],
       'O': ['111', '101', '101', '101', '111'],
       'P': ['111', '101', '111', '100', '100'],
+      'Q': ['111', '101', '101', '111', '001'],
       'R': ['110', '101', '110', '101', '101'],
       'S': ['111', '100', '111', '001', '111'],
       'T': ['111', '010', '010', '010', '010'],
       'U': ['101', '101', '101', '101', '111'],
       'V': ['101', '101', '101', '101', '010'],
-      'W': ['101', '101', '101', '111', '101'],
+      'W': ['10101', '10101', '10101', '11011', '10001'],
+      'X': ['101', '101', '010', '101', '101'],
       'Y': ['101', '101', '010', '010', '010'],
-      'Р': ['111', '101', '111', '100', '100'],
+      'Z': ['111', '001', '010', '100', '111'],
+      'А': ['010', '101', '111', '101', '101'],
+      'Б': ['111', '100', '111', '101', '111'],
+      'В': ['110', '101', '110', '101', '110'],
+      'Г': ['111', '100', '100', '100', '100'],
+      'Д': ['0110', '0110', '1010', '1111', '1001'],
       'Е': ['111', '100', '110', '100', '111'],
+      'Ё': ['111', '100', '110', '100', '111'],
+      'Ж': ['10101', '10101', '01110', '10101', '10101'],
+      'З': ['111', '001', '011', '001', '111'],
+      'И': ['1001', '1011', '1101', '1001', '1001'],
+      'Й': ['1111', '1011', '1101', '1001', '1001'],
       'К': ['101', '101', '110', '101', '101'],
+      'Л': ['011', '101', '101', '101', '101'],
+      'М': ['10001', '11011', '10101', '10001', '10001'],
+      'Н': ['101', '101', '111', '101', '101'],
       'О': ['111', '101', '101', '101', '111'],
-      'Д': ['011', '101', '101', '111', '101'],
+      'П': ['111', '101', '101', '101', '101'],
+      'Р': ['111', '101', '111', '100', '100'],
+      'С': ['111', '100', '100', '100', '111'],
+      'Т': ['111', '010', '010', '010', '010'],
+      'У': ['101', '101', '111', '001', '111'],
+      'Ф': ['010', '111', '111', '111', '010'],
+      'Х': ['101', '101', '010', '101', '101'],
+      'Ц': ['1010', '1010', '1010', '1111', '0001'],
+      'Ч': ['101', '101', '111', '001', '001'],
+      'Ш': ['10101', '10101', '10101', '10101', '11111'],
+      'Щ': ['10101', '10101', '10101', '11111', '00001'],
+      'Ъ': ['110', '010', '011', '011', '011'],
+      'Ы': ['1001', '1001', '1101', '1101', '1101'],
+      'Ь': ['100', '100', '111', '101', '111'],
+      'Э': ['111', '001', '011', '001', '111'],
+      'Ю': ['1011', '1011', '1111', '1011', '1011'],
+      'Я': ['0111', '1001', '0111', '0101', '1001'],
       ':': ['0', '1', '0', '1', '0'],
       '-': ['000', '000', '111', '000', '000'],
+      '/': ['001', '001', '010', '100', '100'],
+      '!': ['1', '1', '1', '0', '1'],
+      '?': ['111', '001', '010', '000', '010'],
+      '.': ['0', '0', '0', '0', '1'],
+      ',': ['0', '0', '0', '1', '1'],
+      '*': ['000', '010', '111', '010', '000'],
+      '+': ['000', '010', '111', '010', '000'],
+      '(': ['01', '10', '10', '10', '01'],
+      ')': ['10', '01', '01', '01', '10'],
       ' ': ['00', '00', '00', '00', '00']
     };
 
@@ -2037,12 +1301,12 @@
       const scoreStr = String(score).padStart(4, '0');
       drawPixelText(scoreStr, 2, 2, false);
 
-      const recordStr = `РЕКОРД:${String(highScore).padStart(4, '0')}`;
+      const rightStr = playMode === 'pacifist' ? 'PEACE' : `РЕКОРД:${String(highScore).padStart(4, '0')}`;
       let rw = 0;
-      for (let i = 0; i < recordStr.length; i++) {
-        rw += (MINI_FONT[recordStr[i]] || MINI_FONT[' '])[0].length + 1;
+      for (let i = 0; i < rightStr.length; i++) {
+        rw += (MINI_FONT[rightStr[i]] || MINI_FONT[' '])[0].length + 1;
       }
-      drawPixelText(recordStr, LCD_COLS - rw - 1, 2, false);
+      drawPixelText(rightStr, LCD_COLS - rw - 1, 2, false);
 
       for (let x = 1; x < LCD_COLS - 1; x++) {
         setPx(x, TOP_BORDER_Y, true);
@@ -2079,31 +1343,34 @@
       }
     }
 
-    function drawSnakeAndFood() {
-      // 1. Среднее круглое пиксельное очко
-      drawFilledFoodCircle(food.x, food.y);
+    function drawSnakeEntity(entitySnake, entityDir) {
+      if (!entitySnake || entitySnake.length === 0) return;
 
-      if (!snake || snake.length === 0) return;
+      for (let i = entitySnake.length - 1; i >= 1; i--) {
+        const seg = entitySnake[i];
+        const prev = entitySnake[i - 1];
+        const distFromTail = entitySnake.length - 1 - i;
 
-      // 2. Тело змеи: объёмная мускулистая спина (3 пикс.) с змеиным узором + плавный длинный хвост (2 -> 1 пикс.)
-      for (let i = snake.length - 1; i >= 1; i--) {
-        const seg = snake[i];
-        const prev = snake[i - 1];
-        const distFromTail = snake.length - 1 - i;
+        // Если сегмент телепортировался через границу в режиме Пацифист, не тянем линию через весь экран
+        if (Math.abs(prev.x - seg.x) > CELL_STEP * 2 || Math.abs(prev.y - seg.y) > CELL_STEP * 2) {
+          setFieldPx(seg.x, seg.y, true);
+          continue;
+        }
 
         const segDx = Math.sign(prev.x - seg.x);
         const segDy = Math.sign(prev.y - seg.y);
         const perpX = segDy !== 0 ? 1 : 0;
         const perpY = segDx !== 0 ? 1 : 0;
 
-        // Скруглённые суставы на поворотах без зазоров
-        if (i < snake.length - 1 && distFromTail >= 2) {
-          const next = snake[i + 1];
-          const inDx = Math.sign(seg.x - next.x);
-          const inDy = Math.sign(seg.y - next.y);
-          if (inDx !== segDx || inDy !== segDy) {
-            setFieldPx(seg.x + inDx, seg.y + inDy, true);
-            setFieldPx(seg.x - segDx, seg.y - segDy, true);
+        if (i < entitySnake.length - 1 && distFromTail >= 2) {
+          const next = entitySnake[i + 1];
+          if (Math.abs(seg.x - next.x) <= CELL_STEP * 2 && Math.abs(seg.y - next.y) <= CELL_STEP * 2) {
+            const inDx = Math.sign(seg.x - next.x);
+            const inDy = Math.sign(seg.y - next.y);
+            if (inDx !== segDx || inDy !== segDy) {
+              setFieldPx(seg.x + inDx, seg.y + inDy, true);
+              setFieldPx(seg.x - segDx, seg.y - segDy, true);
+            }
           }
         }
 
@@ -2116,21 +1383,21 @@
             // Острый 1-пиксельный кончик хвоста строго по центру оси
             setFieldPx(px, py, true);
           } else if (distFromTail === 1) {
-            // Симметричная тонкая часть хвоста: 1 пиксель в начале, симметричное расширение 3 пикс. у стыка
+            // Симметричная тонкая часть хвоста
             setFieldPx(px, py, true);
             if (s === steps) {
               setFieldPx(px + perpX, py + perpY, true);
               setFieldPx(px - perpX, py - perpY, true);
             }
           } else if (distFromTail === 2) {
-            // Симметричный переход к туловищу строго по центральной оси
+            // Симметричный переход к туловищу
             setFieldPx(px, py, true);
             if (s >= 1) {
               setFieldPx(px + perpX, py + perpY, true);
               setFieldPx(px - perpX, py - perpY, true);
             }
           } else {
-            // Основное объёмное туловище (3 пикселя) с контрастным узором чешуи по центру спины
+            // Объёмное туловище (3 пикселя) с контрастным узором чешуи по центру спины
             setFieldPx(px, py, true);
             setFieldPx(px + perpX, py + perpY, true);
             setFieldPx(px - perpX, py - perpY, true);
@@ -2142,12 +1409,12 @@
         }
       }
 
-      // 3. Крупная змеиная голова с широкими висками (5 пикс.), узкой шеей, 2 глазами и раздвоенным язычком
-      const head = snake[0];
+      // Крупная змеиная голова с широкими висками (5 пикс.), 2 глазами и раздвоенным язычком
+      const head = entitySnake[0];
       const hx = head.x;
       const hy = head.y;
 
-      if (dir.x === 1) {
+      if (entityDir.x === 1) {
         for (let oy = -1; oy <= 1; oy++) setFieldPx(hx - 2, hy + oy, true);
         for (let oy = -2; oy <= 2; oy++) setFieldPx(hx - 1, hy + oy, true);
         for (let oy = -2; oy <= 2; oy++) setFieldPx(hx, hy + oy, true);
@@ -2158,7 +1425,7 @@
         setFieldPx(hx + 3, hy, true);
         setFieldPx(hx + 4, hy - 1, true);
         setFieldPx(hx + 4, hy + 1, true);
-      } else if (dir.x === -1) {
+      } else if (entityDir.x === -1) {
         for (let oy = -1; oy <= 1; oy++) setFieldPx(hx + 2, hy + oy, true);
         for (let oy = -2; oy <= 2; oy++) setFieldPx(hx + 1, hy + oy, true);
         for (let oy = -2; oy <= 2; oy++) setFieldPx(hx, hy + oy, true);
@@ -2169,7 +1436,7 @@
         setFieldPx(hx - 3, hy, true);
         setFieldPx(hx - 4, hy - 1, true);
         setFieldPx(hx - 4, hy + 1, true);
-      } else if (dir.y === -1) {
+      } else if (entityDir.y === -1) {
         for (let ox = -1; ox <= 1; ox++) setFieldPx(hx + ox, hy + 2, true);
         for (let ox = -2; ox <= 2; ox++) setFieldPx(hx + ox, hy + 1, true);
         for (let ox = -2; ox <= 2; ox++) setFieldPx(hx + ox, hy, true);
@@ -2180,7 +1447,7 @@
         setFieldPx(hx, hy - 3, true);
         setFieldPx(hx - 1, hy - 4, true);
         setFieldPx(hx + 1, hy - 4, true);
-      } else if (dir.y === 1) {
+      } else if (entityDir.y === 1) {
         for (let ox = -1; ox <= 1; ox++) setFieldPx(hx + ox, hy - 2, true);
         for (let ox = -2; ox <= 2; ox++) setFieldPx(hx + ox, hy - 1, true);
         for (let ox = -2; ox <= 2; ox++) setFieldPx(hx + ox, hy, true);
@@ -2194,8 +1461,13 @@
       }
     }
 
+    function drawSnakeAndFood() {
+      drawFilledFoodCircle(food.x, food.y);
+      drawSnakeEntity(snake, dir);
+    }
+
     function drawOverlayBox(lines) {
-      const boxW = 86;
+      const boxW = 88;
       const boxH = lines.length * 8 + 8;
       const boxX = Math.floor((LCD_COLS - boxW) / 2);
       const boxY = Math.floor((LCD_ROWS + TOP_BORDER_Y - boxH) / 2);
@@ -2225,10 +1497,10 @@
 
       if (gameState === 'START') {
         drawSnakeAndFood();
-        if (duelRoomId) {
-          drawOverlayBox(['SNAKE 3310 1V1', `ROOM: ${duelRoomId}`, `SPEED: ${speedLevel}`, 'PRESS START']);
+        if (playMode === 'pacifist') {
+          drawOverlayBox(['SNAKE 3310', 'PACIFIST MODE', `SPEED: ${speedLevel}`, 'PRESS START']);
         } else if (sharedChallenge) {
-          drawOverlayBox(['CHALLENGE', `TARGET: ${sharedChallenge.score}`, `SPEED: ${sharedChallenge.speed}`, 'PRESS START']);
+          drawOverlayBox(['SNAKE 3310', `TARGET: ${sharedChallenge.score}`, `SPEED: ${sharedChallenge.speed}`, 'PRESS START']);
         } else {
           drawOverlayBox(['SNAKE 3310', `SPEED: ${speedLevel}`, 'PRESS START']);
         }
@@ -2282,11 +1554,9 @@
     }
 
     // =========================================================================
-    // 9. УПРАВЛЕНИЕ С КЛАВИАТУРЫ, МЫШИ И СВАЙПАМИ
+    // 8. УПРАВЛЕНИЕ С КЛАВИАТУРЫ, МЫШИ И СВАЙПАМИ
     // =========================================================================
     window.handleDirection = function (newDirName) {
-      if (gameState !== 'PLAYING') return;
-
       const map = {
         UP: { x: 0, y: -1 },
         DOWN: { x: 0, y: 1 },
@@ -2296,11 +1566,20 @@
       const candidate = map[newDirName];
       if (!candidate) return;
 
-      if (candidate.x + dir.x === 0 && candidate.y + dir.y === 0) return;
-      if (candidate.x === nextDir.x && candidate.y === nextDir.y) return;
+      if (gameState === 'START' || gameState === 'GAMEOVER') {
+        startGame(candidate);
+        return;
+      }
+      if (gameState !== 'PLAYING') return;
 
-      nextDir = candidate;
-      beep(620, 22, 0.04);
+      const lastPlanned = dirQueue.length > 0 ? dirQueue[dirQueue.length - 1] : dir;
+      if (candidate.x + lastPlanned.x === 0 && candidate.y + lastPlanned.y === 0) return;
+      if (candidate.x === lastPlanned.x && candidate.y === lastPlanned.y) return;
+
+      if (dirQueue.length < 2) {
+        dirQueue.push(candidate);
+        beep(620, 22, 0.04);
+      }
     };
 
     document.addEventListener('keydown', (e) => {
@@ -2374,7 +1653,7 @@
     }, { passive: true });
 
     // =========================================================================
-    // 10. ГЛАВНЫЙ ЦИКЛ АНИМАЦИИ
+    // 9. ГЛАВНЫЙ ЦИКЛ АНИМАЦИИ
     // =========================================================================
     function gameLoop(timestamp) {
       if (gameState === 'PLAYING') {
@@ -2404,7 +1683,6 @@
       drawFrame();
       requestAnimationFrame(renderMetroTicker);
       animFrameId = requestAnimationFrame(gameLoop);
-      initCloudMultiplayer();
     };
   </script>
 </body>
