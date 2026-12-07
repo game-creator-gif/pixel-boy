@@ -16,7 +16,7 @@
       --lcd-glow: rgba(155, 199, 0, 0.14);
     }
 
-    body, button, input, label, span, p, h1, h2, h3, div {
+    body, button, input, label, span, p, h1, h2, h3, h4, div {
       font-family: 'Press Start 2P', monospace;
     }
 
@@ -165,7 +165,7 @@
           <span class="font-mono-retro text-[10px] sm:text-sm tracking-wider text-white">PIXEL BOY</span>
         </div>
 
-        <div class="flex items-center gap-2 flex-1 max-w-[200px] sm:max-w-[250px]">
+        <div class="flex items-center gap-2 flex-1 max-w-[180px] sm:max-w-[230px]">
           <div class="hidden xl:flex flex-col items-end shrink-0 leading-relaxed">
             <span class="text-[8px] uppercase tracking-wider text-slate-400">Speed</span>
             <span id="speedLockHint" class="text-[7px] text-[#9bc700]">Lvl. 5</span>
@@ -217,10 +217,11 @@
           <span>Settings</span>
         </button>
 
-        <!-- Отдельный отсек баланса PIXEL COINS (крайний справа) -->
+        <!-- Раздельный отсек баланса PIXEL COINS (Общие + Змейка + Тетрис) -->
+        <!-- Отдельный отсек баланса PIXEL COINS (крайний справа, без перехода в магазин) -->
         <div
-          title="Your Pixel Coins balance"
-          class="px-2.5 py-1.5 rounded-xl bg-slate-900/95 border border-[#9bc700]/45 flex items-center gap-1.5 shrink-0"
+          title="Total Coins | Snake Coins | Tetris Coins"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-900/95 border border-[#9bc700]/45 flex items-center gap-2 shrink-0 select-none"
         >
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
             <rect x="5" y="1" width="6" height="1" fill="#182100"/>
@@ -251,8 +252,10 @@
             <rect x="7" y="11" width="3" height="1" fill="#182100"/>
           </svg>
           <div class="flex flex-col leading-none">
-            <span class="hidden md:block text-[6px] text-[#9bc700] uppercase tracking-wider mb-0.5">Pixel Coins</span>
-            <span id="headerCoinsBadge" class="text-[8px] sm:text-[9px] text-[#d8ff59]">0</span>
+            <span class="text-[7px] sm:text-[8px] text-[#d8ff59]">TOT:<span id="headerTotalCoins">0</span></span>
+            <span class="hidden lg:block text-[6px] text-slate-400 mt-1">
+              S:<span id="headerSnakeCoins" class="text-emerald-300">0</span> T:<span id="headerTetrisCoins" class="text-sky-300">0</span>
+            </span>
           </div>
         </div>
       </div>
@@ -373,38 +376,18 @@
           <h2 class="font-mono-retro text-xs sm:text-sm text-white">PIXEL BOY SHOP</h2>
           <p class="text-[8px] sm:text-[9px] text-slate-400 mt-1.5 leading-relaxed">Earn Pixel Coins in Snake & Tetris to unlock games, color mode & 8-bit music</p>
         </div>
-        <div class="flex items-center gap-2.5">
-          <div class="px-3 py-2 rounded-2xl bg-slate-950/90 border border-[#9bc700]/50 flex items-center gap-2">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
-              <rect x="5" y="1" width="6" height="1" fill="#182100"/>
-              <rect x="3" y="2" width="2" height="1" fill="#182100"/>
-              <rect x="11" y="2" width="2" height="1" fill="#182100"/>
-              <rect x="2" y="3" width="1" height="2" fill="#182100"/>
-              <rect x="13" y="3" width="1" height="2" fill="#182100"/>
-              <rect x="1" y="5" width="1" height="6" fill="#182100"/>
-              <rect x="14" y="5" width="1" height="6" fill="#182100"/>
-              <rect x="2" y="11" width="1" height="2" fill="#182100"/>
-              <rect x="13" y="11" width="1" height="2" fill="#182100"/>
-              <rect x="3" y="13" width="2" height="1" fill="#182100"/>
-              <rect x="11" y="13" width="2" height="1" fill="#182100"/>
-              <rect x="5" y="14" width="6" height="1" fill="#182100"/>
-              <rect x="5" y="2" width="6" height="12" fill="#9bc700"/>
-              <rect x="3" y="3" width="10" height="10" fill="#9bc700"/>
-              <rect x="2" y="5" width="12" height="6" fill="#9bc700"/>
-              <rect x="5" y="2" width="5" height="1" fill="#e4ff7a"/>
-              <rect x="3" y="3" width="2" height="2" fill="#e4ff7a"/>
-              <rect x="2" y="5" width="1" height="6" fill="#e4ff7a"/>
-              <rect x="13" y="5" width="1" height="6" fill="#6b8a00"/>
-              <rect x="11" y="11" width="2" height="2" fill="#6b8a00"/>
-              <rect x="5" y="13" width="6" height="1" fill="#6b8a00"/>
-              <rect x="6" y="4" width="1" height="8" fill="#e4ff7a"/>
-              <rect x="7" y="4" width="2" height="1" fill="#e4ff7a"/>
-              <rect x="7" y="5" width="2" height="6" fill="#7ea300"/>
-              <rect x="9" y="5" width="1" height="7" fill="#182100"/>
-              <rect x="7" y="11" width="3" height="1" fill="#182100"/>
-            </svg>
-            <span class="text-[8px] text-slate-400">PIXEL COINS:</span>
-            <span id="shopPointsBalance" class="text-[10px] sm:text-xs text-[#d8ff59]">0</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="px-2.5 py-2 rounded-2xl bg-slate-950/90 border border-emerald-400/40 flex items-center gap-1.5">
+            <span class="text-[7px] text-slate-400">SNAKE:</span>
+            <span id="shopSnakeBalance" class="text-[9px] sm:text-[10px] text-emerald-300">0</span>
+          </div>
+          <div class="px-2.5 py-2 rounded-2xl bg-slate-950/90 border border-sky-400/40 flex items-center gap-1.5">
+            <span class="text-[7px] text-slate-400">TETRIS:</span>
+            <span id="shopTetrisBalance" class="text-[9px] sm:text-[10px] text-sky-300">0</span>
+          </div>
+          <div class="px-2.5 py-2 rounded-2xl bg-slate-950/90 border border-[#9bc700]/50 flex items-center gap-1.5">
+            <span class="text-[7px] text-slate-400">TOTAL:</span>
+            <span id="shopTotalBalance" class="text-[9px] sm:text-[10px] text-[#d8ff59]">0</span>
           </div>
           <button
             type="button"
@@ -417,13 +400,13 @@
       </div>
 
       <!-- Карточки товаров -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        <!-- 1. Разблокировка Тетриса (500 Pixel Coins) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <!-- 1. Разблокировка Тетриса (2,500 Snake Coins) -->
         <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[8px] px-2 py-1 rounded-lg bg-lime-400/15 text-lime-300">GAME MODE</span>
-              <span class="text-[9px] text-[#d8ff59]">500 COINS</span>
+              <span class="text-[7px] px-2 py-1 rounded-lg bg-lime-400/15 text-lime-300">GAME MODE</span>
+              <span class="text-[8px] text-emerald-300">2,500 SNK</span>
             </div>
             <h3 class="text-[10px] text-white leading-relaxed">ORIGINAL TETRIS</h3>
             <p class="text-[8px] text-slate-400 leading-relaxed">Unlock the classic 10x18 pixel Tetris cartridge with Next piece preview & Speed 1-9.</p>
@@ -431,25 +414,38 @@
           <div id="shopTetrisUnlockActions" class="flex items-center gap-2 pt-1"></div>
         </div>
 
-        <!-- 2. Цветной пиксельный режим для Змейки и Тетриса (1000 Pixel Coins) -->
+        <!-- 2. Цветной режим для Змейки (5,000 Snake Coins) -->
         <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[8px] px-2 py-1 rounded-lg bg-sky-400/15 text-sky-300">COLOR PACK</span>
-              <span class="text-[9px] text-[#d8ff59]">1000 COINS</span>
+              <span class="text-[7px] px-2 py-1 rounded-lg bg-emerald-400/15 text-emerald-300">SNAKE COLOR</span>
+              <span class="text-[8px] text-emerald-300">5,000 SNK</span>
             </div>
-            <h3 class="text-[10px] text-white leading-relaxed">COLOR PIXEL MODE</h3>
-            <p class="text-[8px] text-slate-400 leading-relaxed">Grass field & red apple for Snake + full brick field & colorful blocks for Tetris.</p>
+            <h3 class="text-[10px] text-white leading-relaxed">COLOR SNAKE</h3>
+            <p class="text-[8px] text-slate-400 leading-relaxed">Lush pixel grass field & bright red apple. Requires 5,000 Snake Coins.</p>
           </div>
-          <div id="shopColorModeActions" class="flex flex-col gap-2 pt-1"></div>
+          <div id="shopSnakeColorActions" class="flex flex-col gap-2 pt-1"></div>
         </div>
 
-        <!-- 3. 8-Bit Final Countdown (2500 Pixel Coins) -->
+        <!-- 3. Цветной режим для Тетриса (50,000 Tetris Coins) -->
         <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[8px] px-2 py-1 rounded-lg bg-amber-400/15 text-amber-300">8-BIT BGM</span>
-              <span class="text-[9px] text-[#d8ff59]">2500 COINS</span>
+              <span class="text-[7px] px-2 py-1 rounded-lg bg-sky-400/15 text-sky-300">TETRIS COLOR</span>
+              <span class="text-[8px] text-sky-300">50,000 TET</span>
+            </div>
+            <h3 class="text-[10px] text-white leading-relaxed">COLOR TETRIS</h3>
+            <p class="text-[8px] text-slate-400 leading-relaxed">Full brick background & colorful tetrominoes. Requires 50,000 Tetris Coins.</p>
+          </div>
+          <div id="shopTetrisColorActions" class="flex flex-col gap-2 pt-1"></div>
+        </div>
+
+        <!-- 4. 8-Bit Final Countdown (500,000 Total Coins) -->
+        <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[7px] px-2 py-1 rounded-lg bg-amber-400/15 text-amber-300">8-BIT BGM</span>
+              <span class="text-[8px] text-[#d8ff59]">500K TOT</span>
             </div>
             <h3 class="text-[10px] text-white leading-relaxed">FINAL COUNTDOWN</h3>
             <p class="text-[8px] text-slate-400 leading-relaxed">Extended 8-bit chiptune arrangement of Europe's iconic synth anthem.</p>
@@ -462,12 +458,12 @@
       <div id="shopColorPreviewDrawer" class="hidden p-4 rounded-2xl bg-slate-950/90 border border-sky-400/40 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h4 class="text-[9px] sm:text-[10px] text-sky-300">COLOR PIXEL MODE — LIVE PREVIEW</h4>
+            <h4 id="shopPreviewTitle" class="text-[9px] sm:text-[10px] text-sky-300">COLOR PIXEL MODE — LIVE PREVIEW</h4>
             <p class="text-[7px] sm:text-[8px] text-slate-400 mt-1">Original pixel matrix preserved with grass field & full brick Tetris</p>
           </div>
           <button
             type="button"
-            onclick="toggleShopColorPreview()"
+            onclick="closeShopColorPreview()"
             class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[8px] text-slate-200 cursor-pointer"
           >
             Close ✕
@@ -475,15 +471,15 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div class="p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center gap-2">
-            <span class="text-[8px] text-emerald-300">SNAKE & APPLE (GRASS FIELD)</span>
+          <div id="previewSnakeCard" class="p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center gap-2">
+            <span class="text-[8px] text-emerald-300">SNAKE & APPLE (5,000 SNK)</span>
             <div class="w-full aspect-[100/68] rounded-xl overflow-hidden border border-[#166534]">
               <canvas id="previewSnakeCanvas" class="preview-lcd-canvas w-full h-full"></canvas>
             </div>
           </div>
 
-          <div class="p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center gap-2">
-            <span class="text-[8px] text-sky-300">TETRIS (BRICK FIELD)</span>
+          <div id="previewTetrisCard" class="p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center gap-2">
+            <span class="text-[8px] text-sky-300">TETRIS BRICK FIELD (50,000 TET)</span>
             <div class="w-full aspect-[100/68] rounded-xl overflow-hidden border border-[#7c2d12]">
               <canvas id="previewTetrisCanvas" class="preview-lcd-canvas w-full h-full"></canvas>
             </div>
@@ -531,8 +527,8 @@
     const TETRIS_LB_KEY = 'pixelboy_tetris_top3_v1';
     const SNAKE_HIGH_KEY = 'pixelboy_snake_high_v1';
     const TETRIS_HIGH_KEY = 'pixelboy_tetris_high_v1';
-    const TICKER_TEXT_KEY = 'pixelboy_metro_ticker_v1';
-    const SHOP_STATE_KEY = 'pixelboy_shop_state_v5';
+    const TICKER_TEXT_KEY = 'pixelboy_metro_ticker_v2';
+    const SHOP_STATE_KEY = 'pixelboy_shop_state_v6';
 
     const LCD_COLS = 200;
     const LCD_ROWS = 136;
@@ -559,21 +555,26 @@
     };
 
     const SHOP_PRICES = {
-      tetrisUnlock: 500,
-      colorMode: 1000,
-      melody: 2500
+      tetrisUnlock: 2500,
+      snakeColor: 5000,
+      tetrisColor: 50000,
+      melody: 500000
     };
 
     let shopState = {
-      points: 0,
+      snakeCoins: 0,
+      tetrisCoins: 0,
+      totalCoins: 0,
       tetrisUnlocked: false,
-      colorOwned: false,
-      colorEnabled: false,
+      snakeColorOwned: false,
+      snakeColorEnabled: false,
+      tetrisColorOwned: false,
+      tetrisColorEnabled: false,
       melodyOwned: false,
       melodyEnabled: false
     };
 
-    let showColorPreviewPanel = false;
+    let activeColorPreviewMode = null;
     let isPreviewListening = false;
 
     const canvas = document.getElementById('gameCanvas');
@@ -682,16 +683,24 @@
     // =========================================================================
     // 1.5. МАГАЗИН (SHOP), PIXEL COINS И РАСШИРЕННАЯ 8-BIT МЕЛОДИЯ
     // =========================================================================
+    function formatNum(n) {
+      return Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('en-US');
+    }
+
     function loadShopState() {
       try {
         const raw = localStorage.getItem(SHOP_STATE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
-            shopState.points = Math.max(0, Number(parsed.points) || 0);
+            shopState.snakeCoins = Math.max(0, Number(parsed.snakeCoins) || 0);
+            shopState.tetrisCoins = Math.max(0, Number(parsed.tetrisCoins) || 0);
+            shopState.totalCoins = shopState.snakeCoins + shopState.tetrisCoins;
             shopState.tetrisUnlocked = Boolean(parsed.tetrisUnlocked);
-            shopState.colorOwned = Boolean(parsed.colorOwned);
-            shopState.colorEnabled = Boolean(parsed.colorEnabled && parsed.colorOwned);
+            shopState.snakeColorOwned = Boolean(parsed.snakeColorOwned || parsed.colorOwned);
+            shopState.snakeColorEnabled = Boolean((parsed.snakeColorEnabled || parsed.colorEnabled) && shopState.snakeColorOwned);
+            shopState.tetrisColorOwned = Boolean(parsed.tetrisColorOwned || parsed.colorOwned);
+            shopState.tetrisColorEnabled = Boolean((parsed.tetrisColorEnabled || parsed.colorEnabled) && shopState.tetrisColorOwned);
             shopState.melodyOwned = Boolean(parsed.melodyOwned);
             shopState.melodyEnabled = Boolean(parsed.melodyEnabled && parsed.melodyOwned);
           }
@@ -703,6 +712,9 @@
     }
 
     function saveShopState() {
+      shopState.snakeCoins = Math.max(0, Math.floor(shopState.snakeCoins));
+      shopState.tetrisCoins = Math.max(0, Math.floor(shopState.tetrisCoins));
+      shopState.totalCoins = shopState.snakeCoins + shopState.tetrisCoins;
       try {
         localStorage.setItem(SHOP_STATE_KEY, JSON.stringify(shopState));
       } catch (e) {}
@@ -710,16 +722,36 @@
       updateSettingsUI();
     }
 
-    function addShopPoints(amount) {
+    function addGameCoins(sourceMode, amount) {
       const gained = Math.max(0, Math.floor(amount || 0));
       if (gained <= 0) return;
-      shopState.points += gained;
+      if (sourceMode === 'tetris') {
+        shopState.tetrisCoins += gained;
+      } else {
+        shopState.snakeCoins += gained;
+      }
+      shopState.totalCoins = shopState.snakeCoins + shopState.tetrisCoins;
       saveShopState();
+    }
+
+    function spendTotalCoins(cost) {
+      let remaining = Math.max(0, Math.floor(cost));
+      if (shopState.totalCoins < remaining) return false;
+
+      const fromSnake = Math.min(shopState.snakeCoins, remaining);
+      shopState.snakeCoins -= fromSnake;
+      remaining -= fromSnake;
+
+      if (remaining > 0) {
+        const fromTetris = Math.min(shopState.tetrisCoins, remaining);
+        shopState.tetrisCoins -= fromTetris;
+      }
+      shopState.totalCoins = shopState.snakeCoins + shopState.tetrisCoins;
+      return true;
     }
 
     function applyShopVisuals() {
       const tabTetrisLabel = document.getElementById('tabTetrisLabel');
-
       if (tabTetrisLabel) {
         tabTetrisLabel.textContent = shopState.tetrisUnlocked ? 'Tetris' : 'Tetris 🔒';
       }
@@ -727,43 +759,36 @@
 
     // Удлинённая 8-битная аранжировка "The Final Countdown"
     const FINAL_COUNTDOWN_SEQ = [
-      // Вступление (пульсирующий синт-рисунок)
       [246.94, 0.14], [369.99, 0.14], [493.88, 0.14], [369.99, 0.14],
       [246.94, 0.14], [369.99, 0.14], [493.88, 0.14], [369.99, 0.14],
       [220.00, 0.14], [329.63, 0.14], [440.00, 0.14], [329.63, 0.14],
       [196.00, 0.14], [293.66, 0.14], [392.00, 0.14], [329.63, 0.14],
       [369.99, 0.42], [0, 0.16],
 
-      // Главная тема — часть 1
       [739.99, 0.13], [659.25, 0.13], [739.99, 0.44], [493.88, 0.56], [0, 0.24],
       [783.99, 0.13], [739.99, 0.13], [783.99, 0.26], [739.99, 0.26], [659.25, 0.56], [0, 0.24],
       [783.99, 0.13], [739.99, 0.13], [783.99, 0.44], [493.88, 0.56], [0, 0.24],
       [659.25, 0.13], [587.33, 0.13], [659.25, 0.26], [587.33, 0.26], [554.37, 0.26], [659.25, 0.26], [587.33, 0.62], [0, 0.18],
 
-      // Главная тема — развитие и кульминация
       [554.37, 0.14], [587.33, 0.14], [659.25, 0.44], [587.33, 0.14], [659.25, 0.14],
       [739.99, 0.26], [659.25, 0.26], [587.33, 0.26], [554.37, 0.26], [493.88, 0.44],
       [783.99, 0.44], [739.99, 0.68], [0, 0.22],
 
-      // Куплет ("We're leaving together...")
       [493.88, 0.24], [493.88, 0.24], [493.88, 0.24], [493.88, 0.24],
       [554.37, 0.24], [587.33, 0.36], [554.37, 0.24], [493.88, 0.44], [0, 0.16],
       [493.88, 0.24], [554.37, 0.24], [587.33, 0.24], [659.25, 0.24],
       [587.33, 0.24], [554.37, 0.24], [493.88, 0.48], [0, 0.18],
 
-      // Продолжение куплета ("And maybe we'll come back...")
       [587.33, 0.24], [587.33, 0.24], [587.33, 0.24], [587.33, 0.24],
       [659.25, 0.24], [739.99, 0.36], [659.25, 0.24], [587.33, 0.44], [0, 0.16],
       [659.25, 0.24], [659.25, 0.24], [587.33, 0.24], [554.37, 0.24],
       [493.88, 0.36], [554.37, 0.36], [587.33, 0.56], [0, 0.18],
 
-      // Предприпев ("I guess there is no one to blame...")
       [659.25, 0.24], [659.25, 0.24], [659.25, 0.24], [659.25, 0.24],
       [739.99, 0.36], [659.25, 0.24], [587.33, 0.44], [0, 0.16],
       [587.33, 0.24], [659.25, 0.24], [739.99, 0.24], [783.99, 0.24],
       [739.99, 0.24], [659.25, 0.24], [739.99, 0.62], [0, 0.22],
 
-      // Финальный припев ("It's the final countdown!")
       [739.99, 0.13], [659.25, 0.13], [739.99, 0.44], [493.88, 0.56], [0, 0.24],
       [783.99, 0.13], [739.99, 0.13], [783.99, 0.26], [739.99, 0.26], [659.25, 0.56], [0, 0.24],
       [783.99, 0.13], [739.99, 0.13], [783.99, 0.44], [987.77, 0.62], [0, 0.18],
@@ -780,7 +805,6 @@
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
 
-        // Основной электро-пиксельный квадратный лид с лёгким детюном для объёмного синта
         const leadOsc = audioCtx.createOscillator();
         const detuneOsc = audioCtx.createOscillator();
         const leadGain = audioCtx.createGain();
@@ -798,7 +822,6 @@
         leadOsc.stop(now + durSec * 0.94);
         detuneOsc.stop(now + durSec * 0.94);
 
-        // Быстрое электро-пиксельное арпеджио на аккордовой ступени
         const arpOsc = audioCtx.createOscillator();
         const arpGain = audioCtx.createGain();
         arpOsc.type = 'square';
@@ -812,7 +835,6 @@
         arpOsc.start(now);
         arpOsc.stop(now + durSec * 0.92);
 
-        // Пульсирующий 8-битный электро-бас
         const bassOsc = audioCtx.createOscillator();
         const bassGain = audioCtx.createGain();
         bassOsc.type = 'sawtooth';
@@ -884,19 +906,43 @@
       updateShopUI();
     };
 
-    window.toggleShopColorPreview = function () {
-      showColorPreviewPanel = !showColorPreviewPanel;
-      const drawer = document.getElementById('shopColorPreviewDrawer');
-      if (drawer) {
-        if (showColorPreviewPanel) {
-          drawer.classList.remove('hidden');
-          renderShopColorPreviews();
-        } else {
-          drawer.classList.add('hidden');
-        }
+    window.toggleShopColorPreview = function (mode) {
+      if (activeColorPreviewMode === mode) {
+        activeColorPreviewMode = null;
+      } else {
+        activeColorPreviewMode = mode || 'all';
       }
+      updateColorPreviewDrawer();
       updateShopUI();
     };
+
+    window.closeShopColorPreview = function () {
+      activeColorPreviewMode = null;
+      updateColorPreviewDrawer();
+      updateShopUI();
+    };
+
+    function updateColorPreviewDrawer() {
+      const drawer = document.getElementById('shopColorPreviewDrawer');
+      const snakeCard = document.getElementById('previewSnakeCard');
+      const tetrisCard = document.getElementById('previewTetrisCard');
+      if (!drawer) return;
+
+      if (activeColorPreviewMode) {
+        drawer.classList.remove('hidden');
+        if (snakeCard) {
+          snakeCard.classList.toggle('ring-2', activeColorPreviewMode === 'snake');
+          snakeCard.classList.toggle('ring-emerald-400', activeColorPreviewMode === 'snake');
+        }
+        if (tetrisCard) {
+          tetrisCard.classList.toggle('ring-2', activeColorPreviewMode === 'tetris');
+          tetrisCard.classList.toggle('ring-sky-400', activeColorPreviewMode === 'tetris');
+        }
+        renderShopColorPreviews();
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
 
     function renderShopColorPreviews() {
       const snakePrev = document.getElementById('previewSnakeCanvas');
@@ -913,7 +959,7 @@
         c.height = Math.max(136, Math.round((rect.height || 163) * dpr));
       });
 
-      // 1. Рендер превью травяного поля Змейки
+      // 1. Превью цветной Змейки
       clearLcdBuffer();
       for (let py = 0; py < LCD_ROWS; py++) {
         for (let px = 0; px < LCD_COLS; px++) {
@@ -960,7 +1006,7 @@
       drawSnakeEntity(demoSnake, { x: 1, y: 0 }, true);
       blitBufferToTargetCanvas(sCtx, snakePrev.width, snakePrev.height, '#ecfccb');
 
-      // 2. Рендер превью цветного Тетриса с оригинальным интерфейсом Game Boy
+      // 2. Превью цветного Тетриса
       clearLcdBuffer();
       drawFullBrickField(true);
 
@@ -970,10 +1016,7 @@
       const boardX = 20;
       const boardY = 4;
 
-      // Чистый тёмный фон внутри игрового стакана, чтобы фигурки чётко читались
       fillRectPx(boardX, boardY, boardW, boardH, 1, '#271005');
-
-      // Рамка стакана
       fillRectPx(boardX - 2, boardY - 2, boardW + 4, 2, 3, '#fed7aa');
       fillRectPx(boardX - 2, boardY + boardH, boardW + 4, 2, 3, '#fed7aa');
       fillRectPx(boardX - 2, boardY - 2, 2, boardH + 4, 3, '#fed7aa');
@@ -999,7 +1042,6 @@
         }
       }
 
-      // Оригинальная правая панель Game Boy Тетриса (SCORE, LEVEL, LINES, NEXT)
       const panelX = 112;
       const panelW = 84;
       const panelY = 2;
@@ -1032,12 +1074,12 @@
     window.buyOrSelectTetris = function () {
       const price = SHOP_PRICES.tetrisUnlock;
       if (shopState.tetrisUnlocked) return;
-      if (shopState.points < price) {
-        showToast(`Need ${price - shopState.points} more Pixel Coins!`);
+      if (shopState.snakeCoins < price) {
+        showToast(`Need ${formatNum(price - shopState.snakeCoins)} more Snake Coins!`);
         beep(260, 70);
         return;
       }
-      shopState.points -= price;
+      shopState.snakeCoins -= price;
       shopState.tetrisUnlocked = true;
       saveShopState();
       applyShopVisuals();
@@ -1045,41 +1087,67 @@
       showToast('Purchased: Original Tetris!');
     };
 
-    window.buyColorMode = function () {
-      const price = SHOP_PRICES.colorMode;
-      if (shopState.colorOwned) return;
-      if (shopState.points < price) {
-        showToast(`Need ${price - shopState.points} more Pixel Coins!`);
+    window.buySnakeColorMode = function () {
+      const price = SHOP_PRICES.snakeColor;
+      if (shopState.snakeColorOwned) return;
+      if (shopState.snakeCoins < price) {
+        showToast(`Need ${formatNum(price - shopState.snakeCoins)} more Snake Coins!`);
         beep(260, 70);
         return;
       }
-      shopState.points -= price;
-      shopState.colorOwned = true;
-      shopState.colorEnabled = true;
+      shopState.snakeCoins -= price;
+      shopState.snakeColorOwned = true;
+      shopState.snakeColorEnabled = true;
       saveShopState();
       beep(980, 65);
-      showToast('Purchased: Color Pixel Mode!');
+      showToast('Purchased: Color Snake Mode!');
       drawFrame();
     };
 
-    window.toggleColorModeSetting = function () {
-      if (!shopState.colorOwned) return;
-      shopState.colorEnabled = !shopState.colorEnabled;
+    window.buyTetrisColorMode = function () {
+      const price = SHOP_PRICES.tetrisColor;
+      if (shopState.tetrisColorOwned) return;
+      if (shopState.tetrisCoins < price) {
+        showToast(`Need ${formatNum(price - shopState.tetrisCoins)} more Tetris Coins!`);
+        beep(260, 70);
+        return;
+      }
+      shopState.tetrisCoins -= price;
+      shopState.tetrisColorOwned = true;
+      shopState.tetrisColorEnabled = true;
+      saveShopState();
+      beep(980, 65);
+      showToast('Purchased: Color Tetris Mode!');
+      drawFrame();
+    };
+
+    window.toggleSnakeColorSetting = function () {
+      if (!shopState.snakeColorOwned) return;
+      shopState.snakeColorEnabled = !shopState.snakeColorEnabled;
       saveShopState();
       beep(760, 45);
-      showToast(shopState.colorEnabled ? 'Color Pixel Mode: ON' : 'Color Pixel Mode: OFF');
+      showToast(shopState.snakeColorEnabled ? 'Color Snake: ON' : 'Color Snake: OFF');
+      drawFrame();
+    };
+
+    window.toggleTetrisColorSetting = function () {
+      if (!shopState.tetrisColorOwned) return;
+      shopState.tetrisColorEnabled = !shopState.tetrisColorEnabled;
+      saveShopState();
+      beep(760, 45);
+      showToast(shopState.tetrisColorEnabled ? 'Color Tetris: ON' : 'Color Tetris: OFF');
       drawFrame();
     };
 
     window.buyMelody = function () {
       const price = SHOP_PRICES.melody;
       if (shopState.melodyOwned) return;
-      if (shopState.points < price) {
-        showToast(`Need ${price - shopState.points} more Pixel Coins!`);
+      if (shopState.totalCoins < price) {
+        showToast(`Need ${formatNum(price - shopState.totalCoins)} more Total Coins!`);
         beep(260, 70);
         return;
       }
-      shopState.points -= price;
+      spendTotalCoins(price);
       shopState.melodyOwned = true;
       shopState.melodyEnabled = true;
       isPreviewListening = false;
@@ -1090,10 +1158,21 @@
     };
 
     function updateShopUI() {
-      const headerCoins = document.getElementById('headerCoinsBadge');
-      const shopBalance = document.getElementById('shopPointsBalance');
-      if (headerCoins) headerCoins.textContent = String(shopState.points);
-      if (shopBalance) shopBalance.textContent = String(shopState.points);
+      const hTot = document.getElementById('headerTotalCoins');
+      const hSnk = document.getElementById('headerSnakeCoins');
+      const hTet = document.getElementById('headerTetrisCoins');
+
+      const sTot = document.getElementById('shopTotalBalance');
+      const sSnk = document.getElementById('shopSnakeBalance');
+      const sTet = document.getElementById('shopTetrisBalance');
+
+      if (hTot) hTot.textContent = formatNum(shopState.totalCoins);
+      if (hSnk) hSnk.textContent = formatNum(shopState.snakeCoins);
+      if (hTet) hTet.textContent = formatNum(shopState.tetrisCoins);
+
+      if (sTot) sTot.textContent = formatNum(shopState.totalCoins);
+      if (sSnk) sSnk.textContent = formatNum(shopState.snakeCoins);
+      if (sTet) sTet.textContent = formatNum(shopState.tetrisCoins);
 
       const purchasedBadgeHtml = `
         <div class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[8px] sm:text-[9px] text-center tracking-wider">
@@ -1104,10 +1183,10 @@
       const tetrisActions = document.getElementById('shopTetrisUnlockActions');
       if (tetrisActions) {
         if (!shopState.tetrisUnlocked) {
-          const canAfford = shopState.points >= SHOP_PRICES.tetrisUnlock;
+          const canAfford = shopState.snakeCoins >= SHOP_PRICES.tetrisUnlock;
           tetrisActions.innerHTML = `
-            <button type="button" onclick="buyOrSelectTetris()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[8px] sm:text-[9px] transition cursor-pointer">
-              Buy (${SHOP_PRICES.tetrisUnlock})
+            <button type="button" onclick="buyOrSelectTetris()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[8px] transition cursor-pointer">
+              Buy (${formatNum(SHOP_PRICES.tetrisUnlock)} SNK)
             </button>
           `;
         } else {
@@ -1115,23 +1194,46 @@
         }
       }
 
-      const colorActions = document.getElementById('shopColorModeActions');
-      if (colorActions) {
+      const snakeColorActions = document.getElementById('shopSnakeColorActions');
+      if (snakeColorActions) {
         const previewBtn = `
-          <button type="button" onclick="toggleShopColorPreview()" class="w-full py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/40 text-sky-300 text-[8px] transition cursor-pointer">
-            ${showColorPreviewPanel ? 'Hide Preview' : '👁 Preview Colors'}
+          <button type="button" onclick="toggleShopColorPreview('snake')" class="w-full py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-400/40 text-emerald-300 text-[8px] transition cursor-pointer">
+            ${activeColorPreviewMode === 'snake' ? 'Hide Preview' : '👁 Preview'}
           </button>
         `;
-        if (!shopState.colorOwned) {
-          const canAfford = shopState.points >= SHOP_PRICES.colorMode;
-          colorActions.innerHTML = `
+        if (!shopState.snakeColorOwned) {
+          const canAfford = shopState.snakeCoins >= SHOP_PRICES.snakeColor;
+          snakeColorActions.innerHTML = `
             ${previewBtn}
-            <button type="button" onclick="buyColorMode()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[8px] sm:text-[9px] transition cursor-pointer">
-              Buy (${SHOP_PRICES.colorMode})
+            <button type="button" onclick="buySnakeColorMode()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-emerald-400 hover:bg-emerald-300 text-slate-950' : 'bg-slate-800 text-slate-400'} text-[8px] transition cursor-pointer">
+              Buy (${formatNum(SHOP_PRICES.snakeColor)} SNK)
             </button>
           `;
         } else {
-          colorActions.innerHTML = `
+          snakeColorActions.innerHTML = `
+            ${previewBtn}
+            ${purchasedBadgeHtml}
+          `;
+        }
+      }
+
+      const tetrisColorActions = document.getElementById('shopTetrisColorActions');
+      if (tetrisColorActions) {
+        const previewBtn = `
+          <button type="button" onclick="toggleShopColorPreview('tetris')" class="w-full py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/40 text-sky-300 text-[8px] transition cursor-pointer">
+            ${activeColorPreviewMode === 'tetris' ? 'Hide Preview' : '👁 Preview'}
+          </button>
+        `;
+        if (!shopState.tetrisColorOwned) {
+          const canAfford = shopState.tetrisCoins >= SHOP_PRICES.tetrisColor;
+          tetrisColorActions.innerHTML = `
+            ${previewBtn}
+            <button type="button" onclick="buyTetrisColorMode()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-sky-400 hover:bg-sky-300 text-slate-950' : 'bg-slate-800 text-slate-400'} text-[8px] transition cursor-pointer">
+              Buy (${formatNum(SHOP_PRICES.tetrisColor)} TET)
+            </button>
+          `;
+        } else {
+          tetrisColorActions.innerHTML = `
             ${previewBtn}
             ${purchasedBadgeHtml}
           `;
@@ -1141,13 +1243,13 @@
       const melodyActions = document.getElementById('shopMelodyActions');
       if (melodyActions) {
         if (!shopState.melodyOwned) {
-          const canAfford = shopState.points >= SHOP_PRICES.melody;
+          const canAfford = shopState.totalCoins >= SHOP_PRICES.melody;
           melodyActions.innerHTML = `
             <button type="button" onclick="toggleMelodyPreview()" class="w-full py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-300 text-[8px] transition cursor-pointer">
               ${isPreviewListening ? '⏹ Stop Preview' : '♪ Listen Preview'}
             </button>
-            <button type="button" onclick="buyMelody()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[8px] sm:text-[9px] transition cursor-pointer">
-              Buy (${SHOP_PRICES.melody})
+            <button type="button" onclick="buyMelody()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[8px] transition cursor-pointer">
+              Buy (${formatNum(SHOP_PRICES.melody)})
             </button>
           `;
         } else {
@@ -1176,30 +1278,59 @@
         </div>
       `;
 
-      const colorRow = `
+      const snakeColorRow = `
         <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3">
           <div>
             <div class="flex items-center gap-2">
-              <h3 class="text-[10px] text-white">COLOR PIXEL MODE</h3>
-              <span class="text-[7px] px-1.5 py-0.5 rounded bg-sky-400/15 text-sky-300">SNAKE & TETRIS</span>
+              <h3 class="text-[10px] text-white">COLOR PIXEL MODE — SNAKE</h3>
+              <span class="text-[7px] px-1.5 py-0.5 rounded bg-emerald-400/15 text-emerald-300">SNAKE</span>
             </div>
-            <p class="text-[8px] text-slate-400 mt-1.5">Switch between classic monochrome green LCD and full color pixel graphics</p>
+            <p class="text-[8px] text-slate-400 mt-1.5">Lush pixel grass field & bright red apple in Snake</p>
           </div>
           ${
-            shopState.colorOwned
+            shopState.snakeColorOwned
               ? `<button
                   type="button"
-                  onclick="toggleColorModeSetting()"
-                  class="px-3.5 py-2 rounded-xl ${shopState.colorEnabled ? 'bg-sky-400 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700'} text-[9px] shrink-0 transition cursor-pointer"
+                  onclick="toggleSnakeColorSetting()"
+                  class="px-3.5 py-2 rounded-xl ${shopState.snakeColorEnabled ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700'} text-[9px] shrink-0 transition cursor-pointer"
                 >
-                  ${shopState.colorEnabled ? 'COLOR: ON' : 'COLOR: OFF'}
+                  ${shopState.snakeColorEnabled ? 'COLOR: ON' : 'COLOR: OFF'}
                 </button>`
               : `<button
                   type="button"
                   onclick="switchTab('shop')"
                   class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 text-[8px] shrink-0 transition cursor-pointer"
                 >
-                  Locked (Shop)
+                  Locked (5,000 SNK)
+                </button>`
+          }
+        </div>
+      `;
+
+      const tetrisColorRow = `
+        <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-[10px] text-white">COLOR PIXEL MODE — TETRIS</h3>
+              <span class="text-[7px] px-1.5 py-0.5 rounded bg-sky-400/15 text-sky-300">TETRIS</span>
+            </div>
+            <p class="text-[8px] text-slate-400 mt-1.5">Full brick background & colorful tetrominoes in Tetris</p>
+          </div>
+          ${
+            shopState.tetrisColorOwned
+              ? `<button
+                  type="button"
+                  onclick="toggleTetrisColorSetting()"
+                  class="px-3.5 py-2 rounded-xl ${shopState.tetrisColorEnabled ? 'bg-sky-400 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700'} text-[9px] shrink-0 transition cursor-pointer"
+                >
+                  ${shopState.tetrisColorEnabled ? 'COLOR: ON' : 'COLOR: OFF'}
+                </button>`
+              : `<button
+                  type="button"
+                  onclick="switchTab('shop')"
+                  class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 text-[8px] shrink-0 transition cursor-pointer"
+                >
+                  Locked (50,000 TET)
                 </button>`
           }
         </div>
@@ -1228,13 +1359,13 @@
                   onclick="switchTab('shop')"
                   class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 text-[8px] shrink-0 transition cursor-pointer"
                 >
-                  Locked (Shop)
+                  Locked (500K TOT)
                 </button>`
           }
         </div>
       `;
 
-      container.innerHTML = sfxRow + colorRow + bgmRow;
+      container.innerHTML = sfxRow + snakeColorRow + tetrisColorRow + bgmRow;
     }
 
     const keysDown = { left: false, right: false, down: false };
@@ -1298,7 +1429,6 @@
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
 
-        // Короткий механический щелчок вставки картриджа
         const clickOsc = audioCtx.createOscillator();
         const clickGain = audioCtx.createGain();
         clickOsc.type = 'triangle';
@@ -1311,7 +1441,6 @@
         clickOsc.start(now);
         clickOsc.stop(now + 0.045);
 
-        // Фирменный ретро-сигнал включения "ба-динь!" (C6 -> C7)
         const note1 = audioCtx.createOscillator();
         const gain1 = audioCtx.createGain();
         note1.type = 'square';
@@ -1400,7 +1529,7 @@
         if (tabSnakeBtn) tabSnakeBtn.className = inactiveBtnClass;
         if (tabTetrisBtn) tabTetrisBtn.className = inactiveBtnClass;
         updateShopUI();
-        if (showColorPreviewPanel) renderShopColorPreviews();
+        if (activeColorPreviewMode) renderShopColorPreviews();
       } else if (tabName === 'settings') {
         if (gameState === 'PLAYING') {
           gameState = 'PAUSED';
@@ -1453,7 +1582,7 @@
     // =========================================================================
     // 3. ПИКСЕЛЬНОЕ БЕГУЩЕЕ ТАБЛО
     // =========================================================================
-    let tickerText = 'PIXEL BOY * SNAKE & ORIGINAL TETRIS * EARN PIXEL COINS TO UNLOCK TETRIS, COLORS & 8-BIT MUSIC';
+    let tickerText = 'PIXEL BOY * TETRIS 2,500 SNK * COLOR SNAKE 5,000 SNK * COLOR TETRIS 50,000 TET * SONG 500K';
     let tickerPixelOffset = 0;
     let lastTickerTime = 0;
 
@@ -2192,15 +2321,15 @@
         saveTetrisHighScore(tetrisScore);
         recordScoreInLeaderboard('tetris', tetrisScore, tetrisLevel);
         if (tetrisScore > 0) {
-          addShopPoints(tetrisScore);
-          showToast(`+${tetrisScore} Pixel Coins!`);
+          addGameCoins('tetris', tetrisScore);
+          showToast(`+${formatNum(tetrisScore)} Tetris & Total Coins!`);
         }
       } else {
         saveSnakeHighScore(snakeScore);
         recordScoreInLeaderboard('snake', snakeScore, speedLevel);
         if (snakeScore > 0) {
-          addShopPoints(snakeScore);
-          showToast(`+${snakeScore} Pixel Coins!`);
+          addGameCoins('snake', snakeScore);
+          showToast(`+${formatNum(snakeScore)} Snake & Total Coins!`);
         }
       }
       updateStatusUI();
@@ -2210,7 +2339,7 @@
 
     window.startGame = function (initialDir = null) {
       if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
-        showToast('Unlock Tetris in Shop for 500 Pixel Coins!');
+        showToast('Unlock Tetris in Shop for 2,500 Snake Coins!');
         switchTab('shop');
         return;
       }
@@ -2491,7 +2620,8 @@
         canvas.height = targetH;
       }
 
-      const bgFallback = shopState.colorEnabled
+      const isActiveColored = playMode === 'tetris' ? shopState.tetrisColorEnabled : shopState.snakeColorEnabled;
+      const bgFallback = isActiveColored
         ? (playMode === 'tetris' ? '#451a03' : '#ecfccb')
         : COLOR_BG;
       blitBufferToTargetCanvas(ctx, canvas.width, canvas.height, bgFallback);
@@ -2540,10 +2670,9 @@
     }
 
     function drawSnakeHUD() {
-      const isColored = shopState.colorEnabled;
+      const isColored = shopState.snakeColorEnabled;
 
       if (isColored) {
-        // Верхняя травяная плашка HUD и сочный пиксельный газон на поле
         for (let py = 0; py < LCD_ROWS; py++) {
           for (let px = 0; px < LCD_COLS; px++) {
             const isField = px >= FIELD_MIN_X && px <= FIELD_MAX_X && py >= FIELD_MIN_Y && py <= FIELD_MAX_Y;
@@ -2587,7 +2716,7 @@
     }
 
     function drawFilledFoodCircle(cx, cy, forceColor = null) {
-      const isColored = forceColor !== null ? forceColor : shopState.colorEnabled;
+      const isColored = forceColor !== null ? forceColor : shopState.snakeColorEnabled;
       const appleBody = isColored ? '#ef4444' : null;
       const appleHighlight = isColored ? '#fca5a5' : null;
       const apple = [
@@ -2614,7 +2743,7 @@
     function drawSnakeEntity(entitySnake, entityDir, forceColor = null) {
       if (!entitySnake || entitySnake.length === 0) return;
 
-      const isColored = forceColor !== null ? forceColor : shopState.colorEnabled;
+      const isColored = forceColor !== null ? forceColor : shopState.snakeColorEnabled;
       const bodyColor = isColored ? '#15803d' : null;
       const stripeColor = isColored ? '#22c55e' : null;
       const headColor = isColored ? '#166534' : null;
@@ -2736,11 +2865,11 @@
       drawSnakeEntity(snake, snakeDir);
 
       if (gameState === 'START') {
-        drawOverlayBox(['PIXEL BOY', `SPEED: ${speedLevel}`, 'PRESS START'], 0, LCD_COLS, shopState.colorEnabled);
+        drawOverlayBox(['PIXEL BOY', `SPEED: ${speedLevel}`, 'PRESS START'], 0, LCD_COLS, shopState.snakeColorEnabled);
       } else if (gameState === 'PAUSED') {
-        drawOverlayBox(['PAUSED', 'SPACE TO RESUME'], 0, LCD_COLS, shopState.colorEnabled);
+        drawOverlayBox(['PAUSED', 'SPACE TO RESUME'], 0, LCD_COLS, shopState.snakeColorEnabled);
       } else if (gameState === 'GAMEOVER') {
-        drawOverlayBox(['GAME OVER', `SCORE: ${snakeScore}`, 'PRESS START'], 0, LCD_COLS, shopState.colorEnabled);
+        drawOverlayBox(['GAME OVER', `SCORE: ${snakeScore}`, 'PRESS START'], 0, LCD_COLS, shopState.snakeColorEnabled);
       }
 
       blitLcdBufferToCanvas();
@@ -2750,7 +2879,7 @@
     // 10. ОТРИСОВКА ОРИГИНАЛЬНОГО GAME BOY ТЕТРИСА (БЕЗ HOLD, С КРУПНЫМ NEXT)
     // =========================================================================
     function drawDmgBlock(px, py, type, size = 7, forceColor = null) {
-      const isColored = forceColor !== null ? forceColor : shopState.colorEnabled;
+      const isColored = forceColor !== null ? forceColor : shopState.tetrisColorEnabled;
       if (isColored && TETRIS_COLOR_PALETTES[type]) {
         const pal = TETRIS_COLOR_PALETTES[type];
         fillRectPx(px, py, size, size, 3, pal.dark);
@@ -2841,7 +2970,7 @@
 
     function renderTetrisScreen() {
       clearLcdBuffer();
-      const isColored = shopState.colorEnabled;
+      const isColored = shopState.tetrisColorEnabled;
 
       if (isColored) {
         drawFullBrickField(true);
@@ -2942,55 +3071,13 @@
       }
 
       if (!shopState.tetrisUnlocked) {
-        drawOverlayBox(['TETRIS LOCKED', 'BUY IN SHOP', '500 PIXEL COINS'], 0, LCD_COLS, isColored);
+        drawOverlayBox(['TETRIS LOCKED', 'BUY IN SHOP', '2500 SNAKE COINS'], 0, LCD_COLS, isColored);
       } else if (gameState === 'START') {
         drawOverlayBox(['TETRIS', `SPEED: ${speedLevel}`, 'PRESS START'], 0, LCD_COLS, isColored);
       } else if (gameState === 'PAUSED') {
         drawOverlayBox(['PAUSED', 'P TO RESUME'], 0, LCD_COLS, isColored);
       } else if (gameState === 'GAMEOVER') {
         drawOverlayBox(['GAME OVER', `SCORE:${tetrisScore}`, 'PRESS START'], 0, LCD_COLS, isColored);
-      }
-
-      blitLcdBufferToCanvas();
-    }
-
-    function renderCartridgeSwapScreen(now) {
-      clearLcdBuffer();
-      const elapsed = Math.max(0, now - cartridgeSwapStartTime);
-      const progress = Math.min(1, elapsed / CARTRIDGE_SWAP_DURATION);
-
-      // Фаза 1: извлечение старого картриджа (белые полосы помех как при вытаскивании картриджа из Game Boy)
-      if (progress < 0.38) {
-        const slideUp = Math.floor((progress / 0.38) * 44);
-        for (let y = 10; y < LCD_ROWS - 10; y += 6) {
-          if ((y + slideUp) % 12 === 0) {
-            fillRectPx(18, Math.max(4, y - slideUp), LCD_COLS - 36, 2, 2);
-          }
-        }
-        drawOverlayBox(['EJECTING', 'CARTRIDGE...'], 0, LCD_COLS, false);
-      } else {
-        // Фаза 2: вставка нового картриджа и опускание логотипа сверху вниз как на оригинальном Game Boy
-        const bootProgress = Math.min(1, (progress - 0.38) / 0.52);
-        const title = cartridgeSwapTarget === 'tetris' ? 'TETRIS' : 'SNAKE';
-        const subTitle = cartridgeSwapTarget === 'tetris' ? 'CART-B • 1989' : 'CART-A • 1997';
-        const targetY = 44;
-        const dropY = Math.floor(8 + bootProgress * (targetY - 8));
-
-        // Пиксельный силуэт картриджа сверху
-        const cartW = 74;
-        const cartX = Math.floor((LCD_COLS - cartW) / 2);
-        fillRectPx(cartX, 4, cartW, 22, 3);
-        fillRectPx(cartX + 4, 8, cartW - 8, 12, 1);
-        fillRectPx(cartX + 2, 2, cartW - 4, 2, 2);
-        drawPixelText(cartridgeSwapTarget === 'tetris' ? 'DMG-TR' : 'DMG-SN', cartX + 6, 11, true, 1, cartW - 12);
-
-        // Опускающаяся надпись игры (фирменный boot-эффект Game Boy)
-        drawPixelText(title, 0, dropY, true, 3, LCD_COLS);
-        if (bootProgress > 0.75) {
-          drawPixelText(subTitle, 0, dropY + 26, true, 2, LCD_COLS);
-          // Маленький знак ® как на экране загрузки Game Boy
-          drawPixelText('PIXEL BOY', 0, dropY + 46, true, 2, LCD_COLS);
-        }
       }
 
       blitLcdBufferToCanvas();
@@ -3242,7 +3329,7 @@
 
     window.addEventListener('resize', () => {
       drawFrame();
-      if (showColorPreviewPanel) renderShopColorPreviews();
+      if (activeColorPreviewMode) renderShopColorPreviews();
     });
 
     window.onload = function () {
