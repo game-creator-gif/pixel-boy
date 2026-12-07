@@ -40,7 +40,7 @@
     .nokia-lcd-box {
       background-color: var(--lcd-bg);
       box-shadow:
-        inset 0 4px 14px rgba(10, 18, 0, 0.52),
+        inset 0 3px 12px rgba(10, 18, 0, 0.45),
         inset 0 0 0 2px var(--lcd-border),
         0 1px 0 rgba(255, 255, 255, 0.12);
       transition: background-color 0.25s ease, box-shadow 0.25s ease;
@@ -55,7 +55,7 @@
       transition: background-color 0.25s ease, box-shadow 0.25s ease;
     }
 
-    #gameCanvas, #metroCanvas {
+    #gameCanvas, #metroCanvas, .preview-lcd-canvas {
       image-rendering: pixelated;
       image-rendering: crisp-edges;
       display: block;
@@ -137,9 +137,9 @@
     }
 
     .ios-glass-track.locked {
-      opacity: 0.52;
+      opacity: 0.55;
       cursor: not-allowed;
-      filter: grayscale(0.25);
+      filter: grayscale(0.2);
     }
 
     .ios-glass-track.locked .ios-glass-btn {
@@ -150,7 +150,7 @@
 <body class="h-screen h-[100dvh] flex flex-col overflow-hidden selection:bg-lime-400 selection:text-slate-950">
 
   <!-- Верхняя шапка сайта -->
-  <header class="w-full border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md shrink-0 z-30 relative">
+  <header class="w-full border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md shrink-0 z-30 relative">
     <div class="w-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-3">
       <div class="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
         <div class="flex items-center gap-2 shrink-0">
@@ -165,7 +165,7 @@
           <span class="font-mono-retro text-[10px] sm:text-sm tracking-wider text-white">PIXEL BOY</span>
         </div>
 
-        <div class="flex items-center gap-2 flex-1 max-w-[200px] sm:max-w-[260px]">
+        <div class="flex items-center gap-2 flex-1 max-w-[200px] sm:max-w-[250px]">
           <div class="hidden xl:flex flex-col items-end shrink-0 leading-relaxed">
             <span class="text-[8px] uppercase tracking-wider text-slate-400">Speed</span>
             <span id="speedLockHint" class="text-[7px] text-[#9bc700]">Lvl. 5</span>
@@ -177,17 +177,7 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button
-          id="tabShopBtn"
-          type="button"
-          onclick="switchTab('shop')"
-          title="Pixel Boy Shop"
-          class="px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[9px] sm:text-[10px] text-amber-300 transition flex items-center gap-1.5 cursor-pointer"
-        >
-          <span>Shop</span>
-          <span id="headerCoinsBadge" class="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 text-[8px]">0</span>
-        </button>
-
+        <!-- Порядок справа налево: Коины, Настройки, Шоп, Тетрис, Змейка -->
         <button
           id="tabSnakeBtn"
           type="button"
@@ -201,49 +191,70 @@
           id="tabTetrisBtn"
           type="button"
           onclick="setPlayMode('tetris')"
-          title="Original Game Boy Tetris (2500 PTS in Shop)"
+          title="Original Game Boy Tetris"
           class="px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[9px] sm:text-[10px] text-slate-200 transition flex items-center gap-1.5 cursor-pointer"
         >
           <span id="tabTetrisLabel">Tetris 🔒</span>
         </button>
 
         <button
-          id="tabProfileBtn"
+          id="tabShopBtn"
           type="button"
-          onclick="switchTab('profile')"
-          class="px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[9px] sm:text-[10px] text-slate-200 transition flex items-center gap-1.5 cursor-pointer"
+          onclick="switchTab('shop', true)"
+          title="Pixel Boy Shop"
+          class="px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[9px] sm:text-[10px] text-amber-300 transition flex items-center gap-1.5 cursor-pointer"
         >
-          <span class="w-4 h-4 rounded-[4px] bg-[#9bc700] flex items-center justify-center shrink-0 shadow-sm shadow-lime-500/20">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 32 32" fill="none">
-              <path d="M12.2 4.2C12.2 3.5 12.8 3 13.5 3h5c.7 0 1.3.5 1.3 1.2v6.1L16 14.1l-3.8-3.8V4.2z" fill="#182100"/>
-              <path d="M12.2 27.8c0 .7.6 1.2 1.3 1.2h5c.7 0 1.3-.5 1.3-1.2v-6.1L16 17.9l-3.8 3.8v6.1z" fill="#182100"/>
-              <path d="M4.2 12.2C3.5 12.2 3 12.8 3 13.5v5c0 .7.5 1.3 1.2 1.3h6.1l3.8-3.8-3.8-3.8H4.2z" fill="#182100"/>
-              <path d="M27.8 12.2c.7 0 1.2.6 1.2 1.3v5c0 .7-.5 1.3-1.2 1.3h-6.1l-3.8-3.8 3.8-3.8h6.1z" fill="#182100"/>
-            </svg>
-          </span>
-          <span id="headerNickname" class="max-w-[70px] sm:max-w-[95px] truncate">Player</span>
+          <span>Shop</span>
         </button>
 
         <button
-          id="musicToggleBtn"
+          id="tabSettingsBtn"
           type="button"
-          onclick="toggleBgmPlayback()"
-          title="Toggle 8-Bit Final Countdown"
-          class="hidden px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-400/50 text-[9px] sm:text-[10px] text-amber-300 transition flex items-center gap-1.5 cursor-pointer"
+          onclick="switchTab('settings', true)"
+          title="Game & Audio Settings"
+          class="px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[9px] sm:text-[10px] text-sky-300 transition flex items-center gap-1.5 cursor-pointer"
         >
-          <span id="musicIndicator" class="w-2 h-2 rounded-full bg-slate-500"></span>
-          <span>BGM</span>
+          <span>Settings</span>
         </button>
 
-        <button
-          id="soundToggleBtn"
-          type="button"
-          onclick="toggleSound()"
-          class="px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[9px] sm:text-[10px] text-slate-200 transition flex items-center gap-1.5 cursor-pointer"
+        <!-- Отдельный отсек баланса PIXEL COINS (крайний справа) -->
+        <div
+          title="Your Pixel Coins balance"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-900/95 border border-[#9bc700]/45 flex items-center gap-1.5 shrink-0"
         >
-          <span id="soundIndicator" class="w-2 h-2 rounded-full bg-lime-400"></span>
-          <span id="soundLabel" class="hidden sm:inline">ON</span>
-        </button>
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
+            <rect x="5" y="1" width="6" height="1" fill="#182100"/>
+            <rect x="3" y="2" width="2" height="1" fill="#182100"/>
+            <rect x="11" y="2" width="2" height="1" fill="#182100"/>
+            <rect x="2" y="3" width="1" height="2" fill="#182100"/>
+            <rect x="13" y="3" width="1" height="2" fill="#182100"/>
+            <rect x="1" y="5" width="1" height="6" fill="#182100"/>
+            <rect x="14" y="5" width="1" height="6" fill="#182100"/>
+            <rect x="2" y="11" width="1" height="2" fill="#182100"/>
+            <rect x="13" y="11" width="1" height="2" fill="#182100"/>
+            <rect x="3" y="13" width="2" height="1" fill="#182100"/>
+            <rect x="11" y="13" width="2" height="1" fill="#182100"/>
+            <rect x="5" y="14" width="6" height="1" fill="#182100"/>
+            <rect x="5" y="2" width="6" height="12" fill="#9bc700"/>
+            <rect x="3" y="3" width="10" height="10" fill="#9bc700"/>
+            <rect x="2" y="5" width="12" height="6" fill="#9bc700"/>
+            <rect x="5" y="2" width="5" height="1" fill="#e4ff7a"/>
+            <rect x="3" y="3" width="2" height="2" fill="#e4ff7a"/>
+            <rect x="2" y="5" width="1" height="6" fill="#e4ff7a"/>
+            <rect x="13" y="5" width="1" height="6" fill="#6b8a00"/>
+            <rect x="11" y="11" width="2" height="2" fill="#6b8a00"/>
+            <rect x="5" y="13" width="6" height="1" fill="#6b8a00"/>
+            <rect x="6" y="4" width="1" height="8" fill="#e4ff7a"/>
+            <rect x="7" y="4" width="2" height="1" fill="#e4ff7a"/>
+            <rect x="7" y="5" width="2" height="6" fill="#7ea300"/>
+            <rect x="9" y="5" width="1" height="7" fill="#182100"/>
+            <rect x="7" y="11" width="3" height="1" fill="#182100"/>
+          </svg>
+          <div class="flex flex-col leading-none">
+            <span class="hidden md:block text-[6px] text-[#9bc700] uppercase tracking-wider mb-0.5">Pixel Coins</span>
+            <span id="headerCoinsBadge" class="text-[8px] sm:text-[9px] text-[#d8ff59]">0</span>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -294,7 +305,7 @@
             id="metroDisplay"
             onclick="toggleTickerEditor()"
             title="Click to edit ticker text"
-            class="metro-led-box w-full h-10 sm:h-11 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer relative p-1"
+            class="metro-led-box w-full h-10 sm:h-11 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer relative"
           >
             <canvas id="metroCanvas" class="w-full h-full block"></canvas>
           </div>
@@ -323,8 +334,8 @@
           </div>
 
           <div class="w-full flex items-center justify-center">
-            <div id="lcdContainer" class="nokia-lcd-box w-full aspect-[100/68] p-1 sm:p-1.5 rounded-2xl relative overflow-hidden">
-              <canvas id="gameCanvas" class="w-full h-full block rounded-xl"></canvas>
+            <div id="lcdContainer" class="nokia-lcd-box w-full aspect-[100/68] rounded-2xl relative overflow-hidden">
+              <canvas id="gameCanvas" class="w-full h-full block"></canvas>
             </div>
           </div>
         </div>
@@ -360,12 +371,40 @@
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
           <h2 class="font-mono-retro text-xs sm:text-sm text-white">PIXEL BOY SHOP</h2>
-          <p class="text-[8px] sm:text-[9px] text-slate-400 mt-1.5 leading-relaxed">Earn points in Snake & Tetris to unlock Tetris, Color Mode & 8-bit Music</p>
+          <p class="text-[8px] sm:text-[9px] text-slate-400 mt-1.5 leading-relaxed">Earn Pixel Coins in Snake & Tetris to unlock games, color mode & 8-bit music</p>
         </div>
         <div class="flex items-center gap-2.5">
-          <div class="px-3 py-2 rounded-2xl bg-slate-950/90 border border-amber-400/50 flex items-center gap-2">
-            <span class="text-[8px] text-slate-400">POINTS:</span>
-            <span id="shopPointsBalance" class="text-[10px] sm:text-xs text-amber-300">0</span>
+          <div class="px-3 py-2 rounded-2xl bg-slate-950/90 border border-[#9bc700]/50 flex items-center gap-2">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
+              <rect x="5" y="1" width="6" height="1" fill="#182100"/>
+              <rect x="3" y="2" width="2" height="1" fill="#182100"/>
+              <rect x="11" y="2" width="2" height="1" fill="#182100"/>
+              <rect x="2" y="3" width="1" height="2" fill="#182100"/>
+              <rect x="13" y="3" width="1" height="2" fill="#182100"/>
+              <rect x="1" y="5" width="1" height="6" fill="#182100"/>
+              <rect x="14" y="5" width="1" height="6" fill="#182100"/>
+              <rect x="2" y="11" width="1" height="2" fill="#182100"/>
+              <rect x="13" y="11" width="1" height="2" fill="#182100"/>
+              <rect x="3" y="13" width="2" height="1" fill="#182100"/>
+              <rect x="11" y="13" width="2" height="1" fill="#182100"/>
+              <rect x="5" y="14" width="6" height="1" fill="#182100"/>
+              <rect x="5" y="2" width="6" height="12" fill="#9bc700"/>
+              <rect x="3" y="3" width="10" height="10" fill="#9bc700"/>
+              <rect x="2" y="5" width="12" height="6" fill="#9bc700"/>
+              <rect x="5" y="2" width="5" height="1" fill="#e4ff7a"/>
+              <rect x="3" y="3" width="2" height="2" fill="#e4ff7a"/>
+              <rect x="2" y="5" width="1" height="6" fill="#e4ff7a"/>
+              <rect x="13" y="5" width="1" height="6" fill="#6b8a00"/>
+              <rect x="11" y="11" width="2" height="2" fill="#6b8a00"/>
+              <rect x="5" y="13" width="6" height="1" fill="#6b8a00"/>
+              <rect x="6" y="4" width="1" height="8" fill="#e4ff7a"/>
+              <rect x="7" y="4" width="2" height="1" fill="#e4ff7a"/>
+              <rect x="7" y="5" width="2" height="6" fill="#7ea300"/>
+              <rect x="9" y="5" width="1" height="7" fill="#182100"/>
+              <rect x="7" y="11" width="3" height="1" fill="#182100"/>
+            </svg>
+            <span class="text-[8px] text-slate-400">PIXEL COINS:</span>
+            <span id="shopPointsBalance" class="text-[10px] sm:text-xs text-[#d8ff59]">0</span>
           </div>
           <button
             type="button"
@@ -377,71 +416,90 @@
         </div>
       </div>
 
+      <!-- Карточки товаров -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        <!-- Карточка 1: Разблокировка Тетриса (2500 очков) -->
+        <!-- 1. Разблокировка Тетриса (500 Pixel Coins) -->
         <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[8px] px-2 py-1 rounded-lg bg-sky-400/15 text-sky-300">MINI-GAME</span>
-              <span class="text-[9px] text-amber-300">2500 PTS</span>
+              <span class="text-[8px] px-2 py-1 rounded-lg bg-lime-400/15 text-lime-300">GAME MODE</span>
+              <span class="text-[9px] text-[#d8ff59]">500 COINS</span>
             </div>
             <h3 class="text-[10px] text-white leading-relaxed">ORIGINAL TETRIS</h3>
-            <p class="text-[8px] text-slate-400 leading-relaxed">Unlock classic Game Boy Tetris with Hold, Next, Ghost piece & leaderboard.</p>
+            <p class="text-[8px] text-slate-400 leading-relaxed">Unlock the classic 10x18 pixel Tetris cartridge with Next piece preview & Speed 1-9.</p>
           </div>
-          <div id="shopTetrisGameActions" class="flex items-center gap-2 pt-1"></div>
+          <div id="shopTetrisUnlockActions" class="flex items-center gap-2 pt-1"></div>
         </div>
 
-        <!-- Карточка 2: Разноцветный режим для Змейки и Тетриса (5000 очков) -->
+        <!-- 2. Цветной пиксельный режим для Змейки и Тетриса (1000 Pixel Coins) -->
         <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1">
-                <span class="w-2.5 h-2.5 rounded-[2px] bg-sky-400"></span>
-                <span class="w-2.5 h-2.5 rounded-[2px] bg-yellow-400"></span>
-                <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-400"></span>
-                <span class="w-2.5 h-2.5 rounded-[2px] bg-red-500"></span>
-              </div>
-              <span class="text-[9px] text-amber-300">5000 PTS</span>
+              <span class="text-[8px] px-2 py-1 rounded-lg bg-sky-400/15 text-sky-300">COLOR PACK</span>
+              <span class="text-[9px] text-[#d8ff59]">1000 COINS</span>
             </div>
             <h3 class="text-[10px] text-white leading-relaxed">COLOR PIXEL MODE</h3>
-            <p class="text-[8px] text-slate-400 leading-relaxed">Unlocks vibrant colors for BOTH Tetris blocks & Snake + Apple while keeping pixels.</p>
+            <p class="text-[8px] text-slate-400 leading-relaxed">Grass field & red apple for Snake + full brick field & colorful blocks for Tetris.</p>
           </div>
-          <div id="shopColorModeActions" class="flex items-center gap-2 pt-1"></div>
+          <div id="shopColorModeActions" class="flex flex-col gap-2 pt-1"></div>
         </div>
 
-        <!-- Карточка 3: 8-битная песня The Final Countdown (10000 очков) -->
+        <!-- 3. 8-Bit Final Countdown (2500 Pixel Coins) -->
         <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[8px] px-2 py-1 rounded-lg bg-amber-400/15 text-amber-300">8-BIT BGM</span>
-              <span class="text-[9px] text-amber-300">10000 PTS</span>
+              <span class="text-[9px] text-[#d8ff59]">2500 COINS</span>
             </div>
             <h3 class="text-[10px] text-white leading-relaxed">FINAL COUNTDOWN</h3>
-            <p class="text-[8px] text-slate-400 leading-relaxed">Europe — classic synth riff synthesized in pure retro pixel square waves.</p>
+            <p class="text-[8px] text-slate-400 leading-relaxed">Extended 8-bit chiptune arrangement of Europe's iconic synth anthem.</p>
           </div>
-          <div id="shopMelodyActions" class="flex items-center gap-2 pt-1"></div>
+          <div id="shopMelodyActions" class="flex flex-col gap-2 pt-1"></div>
+        </div>
+      </div>
+
+      <!-- Панель живого предпросмотра цветного режима -->
+      <div id="shopColorPreviewDrawer" class="hidden p-4 rounded-2xl bg-slate-950/90 border border-sky-400/40 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h4 class="text-[9px] sm:text-[10px] text-sky-300">COLOR PIXEL MODE — LIVE PREVIEW</h4>
+            <p class="text-[7px] sm:text-[8px] text-slate-400 mt-1">Original pixel matrix preserved with grass field & full brick Tetris</p>
+          </div>
+          <button
+            type="button"
+            onclick="toggleShopColorPreview()"
+            class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[8px] text-slate-200 cursor-pointer"
+          >
+            Close ✕
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center gap-2">
+            <span class="text-[8px] text-emerald-300">SNAKE & APPLE (GRASS FIELD)</span>
+            <div class="w-full aspect-[100/68] rounded-xl overflow-hidden border border-[#166534]">
+              <canvas id="previewSnakeCanvas" class="preview-lcd-canvas w-full h-full"></canvas>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center gap-2">
+            <span class="text-[8px] text-sky-300">TETRIS (BRICK FIELD)</span>
+            <div class="w-full aspect-[100/68] rounded-xl overflow-hidden border border-[#7c2d12]">
+              <canvas id="previewTetrisCanvas" class="preview-lcd-canvas w-full h-full"></canvas>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Отдельная вкладка: Профиль игрока -->
-  <section id="profileView" class="hidden relative z-10 flex-1 min-h-0 w-full max-w-xl mx-auto px-4 py-6 flex items-center justify-center overflow-hidden">
-    <div class="lcd-bezel w-full p-5 sm:p-6 rounded-3xl border border-slate-700/80 space-y-5">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-[#9bc700] flex items-center justify-center shadow-lg shadow-lime-500/20 shrink-0">
-            <svg class="w-8 h-8" viewBox="0 0 32 32" fill="none">
-              <path d="M12.2 4.2C12.2 3.5 12.8 3 13.5 3h5c.7 0 1.3.5 1.3 1.2v6.1L16 14.1l-3.8-3.8V4.2z" fill="#182100"/>
-              <path d="M12.2 27.8c0 .7.6 1.2 1.3 1.2h5c.7 0 1.3-.5 1.3-1.2v-6.1L16 17.9l-3.8 3.8v6.1z" fill="#182100"/>
-              <path d="M4.2 12.2C3.5 12.2 3 12.8 3 13.5v5c0 .7.5 1.3 1.2 1.3h6.1l3.8-3.8-3.8-3.8H4.2z" fill="#182100"/>
-              <path d="M27.8 12.2c.7 0 1.2.6 1.2 1.3v5c0 .7-.5 1.3-1.2 1.3h-6.1l-3.8-3.8 3.8-3.8h6.1z" fill="#182100"/>
-            </svg>
-          </div>
-          <div>
-            <h2 class="font-mono-retro text-xs sm:text-sm text-white">PLAYER PROFILE</h2>
-            <p class="text-[8px] text-slate-400 mt-1.5">Your nickname & personal bests in PIXEL BOY</p>
-          </div>
+  <!-- Отдельная вкладка: Настройки (Settings) -->
+  <section id="settingsView" class="hidden relative z-10 flex-1 min-h-0 w-full max-w-2xl mx-auto px-3 sm:px-5 py-4 flex items-center justify-center overflow-y-auto">
+    <div class="lcd-bezel w-full max-h-full overflow-y-auto p-4 sm:p-6 rounded-3xl border border-slate-700/80 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="font-mono-retro text-xs sm:text-sm text-white">PIXEL BOY SETTINGS</h2>
+          <p class="text-[8px] sm:text-[9px] text-slate-400 mt-1.5 leading-relaxed">Configure your unlocked graphics, 8-bit soundtrack & sound effects</p>
         </div>
         <button
           type="button"
@@ -452,38 +510,7 @@
         </button>
       </div>
 
-      <form onsubmit="saveProfileNickname(event)" class="space-y-4">
-        <div>
-          <label for="nicknameInput" class="block text-[9px] uppercase tracking-wider text-slate-400 mb-2">
-            Your Nickname
-          </label>
-          <input
-            id="nicknameInput"
-            type="text"
-            maxlength="16"
-            placeholder="Enter nickname..."
-            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#9bc700]"
-          />
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800">
-            <span class="block text-[8px] uppercase tracking-wider text-slate-400">Snake Best</span>
-            <span id="profileSnakeBest" class="font-mono-retro text-sm text-[#c8ff00] mt-2 block">0000</span>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800">
-            <span class="block text-[8px] uppercase tracking-wider text-slate-400">Tetris Best</span>
-            <span id="profileTetrisBest" class="font-mono-retro text-sm text-[#c8ff00] mt-2 block">000000</span>
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          class="w-full py-3 rounded-2xl bg-[#9bc700] hover:bg-[#aee000] text-[#182100] text-[10px] transition cursor-pointer shadow-lg shadow-lime-500/20"
-        >
-          Save Nickname
-        </button>
-      </form>
+      <div id="settingsItemsList" class="space-y-3"></div>
     </div>
   </section>
 
@@ -500,13 +527,12 @@
     // =========================================================================
     // 1. КОНСТАНТЫ И ОБЩЕЕ СОСТОЯНИЕ ПОРТАЛА PIXEL BOY
     // =========================================================================
-    const NICKNAME_KEY = 'pixelboy_player_nickname_v1';
     const SNAKE_LB_KEY = 'pixelboy_snake_top3_v1';
     const TETRIS_LB_KEY = 'pixelboy_tetris_top3_v1';
     const SNAKE_HIGH_KEY = 'pixelboy_snake_high_v1';
     const TETRIS_HIGH_KEY = 'pixelboy_tetris_high_v1';
     const TICKER_TEXT_KEY = 'pixelboy_metro_ticker_v1';
-    const SHOP_STATE_KEY = 'pixelboy_shop_state_v1';
+    const SHOP_STATE_KEY = 'pixelboy_shop_state_v5';
 
     const LCD_COLS = 200;
     const LCD_ROWS = 136;
@@ -533,19 +559,22 @@
     };
 
     const SHOP_PRICES = {
-      tetrisGame: 2500,
-      colorMode: 5000,
-      melody: 10000
+      tetrisUnlock: 500,
+      colorMode: 1000,
+      melody: 2500
     };
 
     let shopState = {
       points: 0,
       tetrisUnlocked: false,
-      colorModeOwned: false,
-      colorModeEnabled: false,
+      colorOwned: false,
+      colorEnabled: false,
       melodyOwned: false,
       melodyEnabled: false
     };
+
+    let showColorPreviewPanel = false;
+    let isPreviewListening = false;
 
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -559,7 +588,6 @@
 
     let snakeTopScores = [];
     let tetrisTopScores = [];
-    let playerNickname = 'Player';
     let soundEnabled = true;
     let audioCtx = null;
 
@@ -644,8 +672,6 @@
     let tetrisBoard = [];
     let tetrisBag = [];
     let tetrisCurrent = null;
-    let tetrisHold = null;
-    let tetrisCanHold = true;
     let tetrisScore = 0;
     let tetrisHighScore = 0;
     let tetrisLines = 0;
@@ -654,7 +680,7 @@
     let tetrisClearTimer = 0;
 
     // =========================================================================
-    // 2. МАГАЗИН (SHOP), ВАЛЮТА И 8-BIT МЕЛОДИЯ "THE FINAL COUNTDOWN"
+    // 1.5. МАГАЗИН (SHOP), PIXEL COINS И РАСШИРЕННАЯ 8-BIT МЕЛОДИЯ
     // =========================================================================
     function loadShopState() {
       try {
@@ -664,8 +690,8 @@
           if (parsed && typeof parsed === 'object') {
             shopState.points = Math.max(0, Number(parsed.points) || 0);
             shopState.tetrisUnlocked = Boolean(parsed.tetrisUnlocked);
-            shopState.colorModeOwned = Boolean(parsed.colorModeOwned);
-            shopState.colorModeEnabled = Boolean(parsed.colorModeEnabled && parsed.colorModeOwned);
+            shopState.colorOwned = Boolean(parsed.colorOwned);
+            shopState.colorEnabled = Boolean(parsed.colorEnabled && parsed.colorOwned);
             shopState.melodyOwned = Boolean(parsed.melodyOwned);
             shopState.melodyEnabled = Boolean(parsed.melodyEnabled && parsed.melodyOwned);
           }
@@ -673,14 +699,15 @@
       } catch (e) {}
       applyShopVisuals();
       updateShopUI();
+      updateSettingsUI();
     }
 
     function saveShopState() {
       try {
         localStorage.setItem(SHOP_STATE_KEY, JSON.stringify(shopState));
       } catch (e) {}
-      applyShopVisuals();
       updateShopUI();
+      updateSettingsUI();
     }
 
     function addShopPoints(amount) {
@@ -691,61 +718,106 @@
     }
 
     function applyShopVisuals() {
-      const tetrisLbl = document.getElementById('tabTetrisLabel');
-      if (tetrisLbl) {
-        tetrisLbl.textContent = shopState.tetrisUnlocked ? 'Tetris' : 'Tetris 🔒';
-      }
+      const tabTetrisLabel = document.getElementById('tabTetrisLabel');
 
-      const musicBtn = document.getElementById('musicToggleBtn');
-      const musicInd = document.getElementById('musicIndicator');
-      if (musicBtn) {
-        if (shopState.melodyOwned) musicBtn.classList.remove('hidden');
-        else musicBtn.classList.add('hidden');
-      }
-      if (musicInd) {
-        musicInd.className = shopState.melodyEnabled
-          ? 'w-2 h-2 rounded-full bg-amber-300 animate-pulse'
-          : 'w-2 h-2 rounded-full bg-slate-500';
+      if (tabTetrisLabel) {
+        tabTetrisLabel.textContent = shopState.tetrisUnlocked ? 'Tetris' : 'Tetris 🔒';
       }
     }
 
+    // Удлинённая 8-битная аранжировка "The Final Countdown"
     const FINAL_COUNTDOWN_SEQ = [
-      [739.99, 0.13], [659.25, 0.13], [739.99, 0.42], [493.88, 0.55], [0, 0.25],
-      [783.99, 0.13], [739.99, 0.13], [783.99, 0.26], [739.99, 0.26], [659.25, 0.55], [0, 0.25],
-      [783.99, 0.13], [739.99, 0.13], [783.99, 0.42], [493.88, 0.55], [0, 0.25],
+      // Вступление (пульсирующий синт-рисунок)
+      [246.94, 0.14], [369.99, 0.14], [493.88, 0.14], [369.99, 0.14],
+      [246.94, 0.14], [369.99, 0.14], [493.88, 0.14], [369.99, 0.14],
+      [220.00, 0.14], [329.63, 0.14], [440.00, 0.14], [329.63, 0.14],
+      [196.00, 0.14], [293.66, 0.14], [392.00, 0.14], [329.63, 0.14],
+      [369.99, 0.42], [0, 0.16],
+
+      // Главная тема — часть 1
+      [739.99, 0.13], [659.25, 0.13], [739.99, 0.44], [493.88, 0.56], [0, 0.24],
+      [783.99, 0.13], [739.99, 0.13], [783.99, 0.26], [739.99, 0.26], [659.25, 0.56], [0, 0.24],
+      [783.99, 0.13], [739.99, 0.13], [783.99, 0.44], [493.88, 0.56], [0, 0.24],
       [659.25, 0.13], [587.33, 0.13], [659.25, 0.26], [587.33, 0.26], [554.37, 0.26], [659.25, 0.26], [587.33, 0.62], [0, 0.18],
-      [554.37, 0.14], [587.33, 0.14], [659.25, 0.42], [587.33, 0.14], [659.25, 0.14],
-      [739.99, 0.26], [659.25, 0.26], [587.33, 0.26], [554.37, 0.26], [493.88, 0.42],
-      [783.99, 0.42], [739.99, 0.65], [0, 0.18],
-      [739.99, 0.13], [659.25, 0.13], [739.99, 0.42], [493.88, 0.65], [0, 0.35]
+
+      // Главная тема — развитие и кульминация
+      [554.37, 0.14], [587.33, 0.14], [659.25, 0.44], [587.33, 0.14], [659.25, 0.14],
+      [739.99, 0.26], [659.25, 0.26], [587.33, 0.26], [554.37, 0.26], [493.88, 0.44],
+      [783.99, 0.44], [739.99, 0.68], [0, 0.22],
+
+      // Куплет ("We're leaving together...")
+      [493.88, 0.24], [493.88, 0.24], [493.88, 0.24], [493.88, 0.24],
+      [554.37, 0.24], [587.33, 0.36], [554.37, 0.24], [493.88, 0.44], [0, 0.16],
+      [493.88, 0.24], [554.37, 0.24], [587.33, 0.24], [659.25, 0.24],
+      [587.33, 0.24], [554.37, 0.24], [493.88, 0.48], [0, 0.18],
+
+      // Продолжение куплета ("And maybe we'll come back...")
+      [587.33, 0.24], [587.33, 0.24], [587.33, 0.24], [587.33, 0.24],
+      [659.25, 0.24], [739.99, 0.36], [659.25, 0.24], [587.33, 0.44], [0, 0.16],
+      [659.25, 0.24], [659.25, 0.24], [587.33, 0.24], [554.37, 0.24],
+      [493.88, 0.36], [554.37, 0.36], [587.33, 0.56], [0, 0.18],
+
+      // Предприпев ("I guess there is no one to blame...")
+      [659.25, 0.24], [659.25, 0.24], [659.25, 0.24], [659.25, 0.24],
+      [739.99, 0.36], [659.25, 0.24], [587.33, 0.44], [0, 0.16],
+      [587.33, 0.24], [659.25, 0.24], [739.99, 0.24], [783.99, 0.24],
+      [739.99, 0.24], [659.25, 0.24], [739.99, 0.62], [0, 0.22],
+
+      // Финальный припев ("It's the final countdown!")
+      [739.99, 0.13], [659.25, 0.13], [739.99, 0.44], [493.88, 0.56], [0, 0.24],
+      [783.99, 0.13], [739.99, 0.13], [783.99, 0.26], [739.99, 0.26], [659.25, 0.56], [0, 0.24],
+      [783.99, 0.13], [739.99, 0.13], [783.99, 0.44], [987.77, 0.62], [0, 0.18],
+      [880.00, 0.26], [783.99, 0.26], [739.99, 0.44], [659.25, 0.44], [739.99, 0.78], [0, 0.32]
     ];
 
     let bgmTimer = null;
     let bgmStepIdx = 0;
 
     function playPixelChiptuneNote(freq, durSec) {
-      if (!soundEnabled || !shopState.melodyEnabled || freq <= 0) return;
+      if (!soundEnabled || (!shopState.melodyEnabled && !isPreviewListening) || freq <= 0) return;
       try {
         initAudio();
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
 
+        // Основной электро-пиксельный квадратный лид с лёгким детюном для объёмного синта
         const leadOsc = audioCtx.createOscillator();
+        const detuneOsc = audioCtx.createOscillator();
         const leadGain = audioCtx.createGain();
         leadOsc.type = 'square';
+        detuneOsc.type = 'square';
         leadOsc.frequency.setValueAtTime(freq, now);
-        leadGain.gain.setValueAtTime(0.032, now);
+        detuneOsc.frequency.setValueAtTime(freq * 1.006, now);
+        leadGain.gain.setValueAtTime(0.028, now);
         leadGain.gain.exponentialRampToValueAtTime(0.0001, now + durSec * 0.92);
         leadOsc.connect(leadGain);
+        detuneOsc.connect(leadGain);
         leadGain.connect(audioCtx.destination);
         leadOsc.start(now);
+        detuneOsc.start(now);
         leadOsc.stop(now + durSec * 0.94);
+        detuneOsc.stop(now + durSec * 0.94);
 
+        // Быстрое электро-пиксельное арпеджио на аккордовой ступени
+        const arpOsc = audioCtx.createOscillator();
+        const arpGain = audioCtx.createGain();
+        arpOsc.type = 'square';
+        const arpHalf = Math.max(0.025, durSec * 0.45);
+        arpOsc.frequency.setValueAtTime(freq * 1.5, now);
+        arpOsc.frequency.setValueAtTime(freq * 2.0, now + arpHalf);
+        arpGain.gain.setValueAtTime(0.015, now);
+        arpGain.gain.exponentialRampToValueAtTime(0.0001, now + durSec * 0.9);
+        arpOsc.connect(arpGain);
+        arpGain.connect(audioCtx.destination);
+        arpOsc.start(now);
+        arpOsc.stop(now + durSec * 0.92);
+
+        // Пульсирующий 8-битный электро-бас
         const bassOsc = audioCtx.createOscillator();
         const bassGain = audioCtx.createGain();
-        bassOsc.type = 'triangle';
+        bassOsc.type = 'sawtooth';
         bassOsc.frequency.setValueAtTime(freq * 0.5, now);
-        bassGain.gain.setValueAtTime(0.038, now);
+        bassGain.gain.setValueAtTime(0.026, now);
         bassGain.gain.exponentialRampToValueAtTime(0.0001, now + durSec * 0.88);
         bassOsc.connect(bassGain);
         bassGain.connect(audioCtx.destination);
@@ -755,7 +827,7 @@
     }
 
     function scheduleNextBgmNote() {
-      if (!shopState.melodyEnabled || !soundEnabled) {
+      if ((!shopState.melodyEnabled && !isPreviewListening) || !soundEnabled) {
         bgmTimer = null;
         return;
       }
@@ -767,7 +839,7 @@
 
     function startBgmLoop() {
       stopBgmLoop();
-      if (!shopState.melodyEnabled || !soundEnabled) return;
+      if ((!shopState.melodyEnabled && !isPreviewListening) || !soundEnabled) return;
       bgmStepIdx = 0;
       scheduleNextBgmNote();
     }
@@ -781,6 +853,7 @@
 
     window.toggleBgmPlayback = function () {
       if (!shopState.melodyOwned) return;
+      isPreviewListening = false;
       shopState.melodyEnabled = !shopState.melodyEnabled;
       saveShopState();
       applyShopVisuals();
@@ -794,67 +867,226 @@
       }
     };
 
-    window.buyOrToggleMelody = function () {
-      const price = SHOP_PRICES.melody;
-      if (!shopState.melodyOwned) {
-        if (shopState.points < price) {
-          showToast(`Need ${price - shopState.points} more points!`);
-          beep(260, 70);
-          return;
-        }
-        shopState.points -= price;
-        shopState.melodyOwned = true;
-        shopState.melodyEnabled = true;
-        saveShopState();
-        applyShopVisuals();
-        startBgmLoop();
-        showToast('Unlocked: The Final Countdown (8-Bit)!');
-      } else {
+    window.toggleMelodyPreview = function () {
+      if (shopState.melodyOwned) {
         toggleBgmPlayback();
+        return;
       }
-    };
-
-    window.buyOrOpenTetrisGame = function () {
-      const price = SHOP_PRICES.tetrisGame;
-      if (!shopState.tetrisUnlocked) {
-        if (shopState.points < price) {
-          showToast(`Need ${price - shopState.points} more points!`);
-          beep(260, 70);
-          return;
-        }
-        shopState.points -= price;
-        shopState.tetrisUnlocked = true;
-        saveShopState();
-        beep(980, 60);
-        showToast('Unlocked: Original Game Boy Tetris!');
-        setPlayMode('tetris');
+      isPreviewListening = !isPreviewListening;
+      if (isPreviewListening) {
+        if (!soundEnabled) toggleSound();
+        startBgmLoop();
+        showToast('Listening: 8-Bit Final Countdown Preview');
       } else {
-        setPlayMode('tetris');
+        stopBgmLoop();
+        showToast('Preview stopped');
       }
+      updateShopUI();
     };
 
-    window.buyOrToggleColorMode = function () {
+    window.toggleShopColorPreview = function () {
+      showColorPreviewPanel = !showColorPreviewPanel;
+      const drawer = document.getElementById('shopColorPreviewDrawer');
+      if (drawer) {
+        if (showColorPreviewPanel) {
+          drawer.classList.remove('hidden');
+          renderShopColorPreviews();
+        } else {
+          drawer.classList.add('hidden');
+        }
+      }
+      updateShopUI();
+    };
+
+    function renderShopColorPreviews() {
+      const snakePrev = document.getElementById('previewSnakeCanvas');
+      const tetrisPrev = document.getElementById('previewTetrisCanvas');
+      if (!snakePrev || !tetrisPrev) return;
+
+      const sCtx = snakePrev.getContext('2d');
+      const tCtx = tetrisPrev.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      [snakePrev, tetrisPrev].forEach((c) => {
+        const rect = c.getBoundingClientRect();
+        c.width = Math.max(200, Math.round((rect.width || 240) * dpr));
+        c.height = Math.max(136, Math.round((rect.height || 163) * dpr));
+      });
+
+      // 1. Рендер превью травяного поля Змейки
+      clearLcdBuffer();
+      for (let py = 0; py < LCD_ROWS; py++) {
+        for (let px = 0; px < LCD_COLS; px++) {
+          const isField = px >= FIELD_MIN_X && px <= FIELD_MAX_X && py >= FIELD_MIN_Y && py <= FIELD_MAX_Y;
+          if (!isField) {
+            setPx(px, py, 1, '#a7f3d0');
+          } else {
+            const tileX = Math.floor((px - FIELD_MIN_X) / 8);
+            const tileY = Math.floor((py - FIELD_MIN_Y) / 8);
+            const isAlt = (tileX + tileY) % 2 === 0;
+            const localX = (px - FIELD_MIN_X) % 8;
+            const localY = (py - FIELD_MIN_Y) % 8;
+            const isBlade = (localX === 2 && localY === 3) || (localX === 5 && localY === 6);
+            setPx(px, py, 1, isBlade ? '#65a30d' : (isAlt ? '#bef264' : '#a3e635'));
+          }
+        }
+      }
+
+      const inkCol = '#14532d';
+      drawPixelText('0120', 4, 4, false, 2, 80, inkCol);
+      const bestStr = 'BEST:0450';
+      drawPixelText(bestStr, LCD_COLS - getPixelTextWidth(bestStr, 2) - 4, 4, false, 2, 120, inkCol);
+      fillRectPx(2, TOP_BORDER_Y, LCD_COLS - 4, 2, 3, inkCol);
+
+      const borderTop = FIELD_MIN_Y - 2;
+      const borderBottom = FIELD_MAX_Y + 1;
+      const borderLeft = FIELD_MIN_X - 2;
+      const borderRight = FIELD_MAX_X + 1;
+      drawBrickColumn(2, borderTop, 11, borderBottom - borderTop + 2, true);
+      drawBrickColumn(LCD_COLS - 13, borderTop, 11, borderBottom - borderTop + 2, true);
+      fillRectPx(borderLeft, borderTop, borderRight - borderLeft + 2, 2, 3, inkCol);
+      fillRectPx(borderLeft, borderBottom, borderRight - borderLeft + 2, 2, 3, inkCol);
+      fillRectPx(borderLeft, borderTop, 2, borderBottom - borderTop + 2, 3, inkCol);
+      fillRectPx(borderRight, borderTop, 2, borderBottom - borderTop + 2, 3, inkCol);
+
+      const demoSnake = [
+        { x: 99, y: 73 },
+        { x: 91, y: 73 },
+        { x: 83, y: 73 },
+        { x: 75, y: 73 },
+        { x: 67, y: 73 }
+      ];
+      drawFilledFoodCircle(131, 73, true);
+      drawSnakeEntity(demoSnake, { x: 1, y: 0 }, true);
+      blitBufferToTargetCanvas(sCtx, snakePrev.width, snakePrev.height, '#ecfccb');
+
+      // 2. Рендер превью цветного Тетриса с оригинальным интерфейсом Game Boy
+      clearLcdBuffer();
+      drawFullBrickField(true);
+
+      const cell = 7;
+      const boardW = TETRIS_COLS * cell;
+      const boardH = TETRIS_ROWS * cell;
+      const boardX = 20;
+      const boardY = 4;
+
+      // Чистый тёмный фон внутри игрового стакана, чтобы фигурки чётко читались
+      fillRectPx(boardX, boardY, boardW, boardH, 1, '#271005');
+
+      // Рамка стакана
+      fillRectPx(boardX - 2, boardY - 2, boardW + 4, 2, 3, '#fed7aa');
+      fillRectPx(boardX - 2, boardY + boardH, boardW + 4, 2, 3, '#fed7aa');
+      fillRectPx(boardX - 2, boardY - 2, 2, boardH + 4, 3, '#fed7aa');
+      fillRectPx(boardX + boardW, boardY - 2, 2, boardH + 4, 3, '#fed7aa');
+
+      const demoRows = [
+        { r: 17, cols: ['I','I','I','I','O','O','L','L','J','J'] },
+        { r: 16, cols: ['Z','Z','T','T','O','O','S','S','J',null] },
+        { r: 15, cols: [null,'Z','T',null,'S','S',null,null,null,null] }
+      ];
+      demoRows.forEach((rowObj) => {
+        rowObj.cols.forEach((t, c) => {
+          if (t) drawDmgBlock(boardX + c * cell, boardY + rowObj.r * cell, t, cell, true);
+        });
+      });
+
+      const activeT = [[0,1,0],[1,1,1]];
+      for (let r = 0; r < activeT.length; r++) {
+        for (let c = 0; c < activeT[r].length; c++) {
+          if (activeT[r][c]) {
+            drawDmgBlock(boardX + (3 + c) * cell, boardY + (4 + r) * cell, 'T', cell, true);
+          }
+        }
+      }
+
+      // Оригинальная правая панель Game Boy Тетриса (SCORE, LEVEL, LINES, NEXT)
+      const panelX = 112;
+      const panelW = 84;
+      const panelY = 2;
+      const panelH = 132;
+
+      fillRectPx(panelX + 2, panelY + 2, panelW - 4, panelH - 4, 1, '#271005');
+      fillRectPx(panelX, panelY, panelW, 2, 3, '#fed7aa');
+      fillRectPx(panelX, panelY + panelH - 2, panelW, 2, 3, '#fed7aa');
+      fillRectPx(panelX, panelY, 2, panelH, 3, '#fed7aa');
+      fillRectPx(panelX + panelW - 2, panelY, 2, panelH, 3, '#fed7aa');
+
+      drawPixelText('SCORE', panelX + 4, 8, true, 2, panelW - 8, '#fde047');
+      drawPixelText('001240', panelX + 4, 22, true, 2, panelW - 8, '#ffffff');
+      fillRectPx(panelX + 4, 35, panelW - 8, 2, 3, '#fed7aa');
+
+      drawPixelText('LEVEL', panelX + 4, 40, true, 2, panelW - 8, '#fde047');
+      drawPixelText('05', panelX + 4, 53, true, 2, panelW - 8, '#ffffff');
+      fillRectPx(panelX + 4, 66, panelW - 8, 2, 3, '#fed7aa');
+
+      drawPixelText('LINES', panelX + 4, 71, true, 2, panelW - 8, '#fde047');
+      drawPixelText('012', panelX + 4, 84, true, 2, panelW - 8, '#ffffff');
+      fillRectPx(panelX + 4, 97, panelW - 8, 2, 3, '#fed7aa');
+
+      drawPixelText('NEXT', panelX + 4, 100, true, 2, panelW - 8, '#fde047');
+      drawMiniPieceInBox('L', panelX + 4, 112, panelW - 8, 19, true);
+
+      blitBufferToTargetCanvas(tCtx, tetrisPrev.width, tetrisPrev.height, '#451a03');
+    }
+
+    window.buyOrSelectTetris = function () {
+      const price = SHOP_PRICES.tetrisUnlock;
+      if (shopState.tetrisUnlocked) return;
+      if (shopState.points < price) {
+        showToast(`Need ${price - shopState.points} more Pixel Coins!`);
+        beep(260, 70);
+        return;
+      }
+      shopState.points -= price;
+      shopState.tetrisUnlocked = true;
+      saveShopState();
+      applyShopVisuals();
+      beep(980, 65);
+      showToast('Purchased: Original Tetris!');
+    };
+
+    window.buyColorMode = function () {
       const price = SHOP_PRICES.colorMode;
-      if (!shopState.colorModeOwned) {
-        if (shopState.points < price) {
-          showToast(`Need ${price - shopState.points} more points!`);
-          beep(260, 70);
-          return;
-        }
-        shopState.points -= price;
-        shopState.colorModeOwned = true;
-        shopState.colorModeEnabled = true;
-        saveShopState();
-        beep(980, 60);
-        showToast('Unlocked: Color Mode for Snake & Tetris!');
-        drawFrame();
-      } else {
-        shopState.colorModeEnabled = !shopState.colorModeEnabled;
-        saveShopState();
-        beep(760, 40);
-        showToast(shopState.colorModeEnabled ? 'Color Mode: ON' : 'Color Mode: OFF');
-        drawFrame();
+      if (shopState.colorOwned) return;
+      if (shopState.points < price) {
+        showToast(`Need ${price - shopState.points} more Pixel Coins!`);
+        beep(260, 70);
+        return;
       }
+      shopState.points -= price;
+      shopState.colorOwned = true;
+      shopState.colorEnabled = true;
+      saveShopState();
+      beep(980, 65);
+      showToast('Purchased: Color Pixel Mode!');
+      drawFrame();
+    };
+
+    window.toggleColorModeSetting = function () {
+      if (!shopState.colorOwned) return;
+      shopState.colorEnabled = !shopState.colorEnabled;
+      saveShopState();
+      beep(760, 45);
+      showToast(shopState.colorEnabled ? 'Color Pixel Mode: ON' : 'Color Pixel Mode: OFF');
+      drawFrame();
+    };
+
+    window.buyMelody = function () {
+      const price = SHOP_PRICES.melody;
+      if (shopState.melodyOwned) return;
+      if (shopState.points < price) {
+        showToast(`Need ${price - shopState.points} more Pixel Coins!`);
+        beep(260, 70);
+        return;
+      }
+      shopState.points -= price;
+      shopState.melodyOwned = true;
+      shopState.melodyEnabled = true;
+      isPreviewListening = false;
+      saveShopState();
+      applyShopVisuals();
+      startBgmLoop();
+      showToast('Purchased: The Final Countdown (8-Bit)!');
     };
 
     function updateShopUI() {
@@ -863,38 +1095,45 @@
       if (headerCoins) headerCoins.textContent = String(shopState.points);
       if (shopBalance) shopBalance.textContent = String(shopState.points);
 
-      const tetrisActions = document.getElementById('shopTetrisGameActions');
+      const purchasedBadgeHtml = `
+        <div class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[8px] sm:text-[9px] text-center tracking-wider">
+          PURCHASED ✓
+        </div>
+      `;
+
+      const tetrisActions = document.getElementById('shopTetrisUnlockActions');
       if (tetrisActions) {
         if (!shopState.tetrisUnlocked) {
-          const canAfford = shopState.points >= SHOP_PRICES.tetrisGame;
+          const canAfford = shopState.points >= SHOP_PRICES.tetrisUnlock;
           tetrisActions.innerHTML = `
-            <button type="button" onclick="buyOrOpenTetrisGame()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[9px] transition cursor-pointer">
-              Buy (${SHOP_PRICES.tetrisGame} PTS)
+            <button type="button" onclick="buyOrSelectTetris()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[8px] sm:text-[9px] transition cursor-pointer">
+              Buy (${SHOP_PRICES.tetrisUnlock})
             </button>
           `;
         } else {
-          tetrisActions.innerHTML = `
-            <button type="button" onclick="buyOrOpenTetrisGame()" class="w-full py-2 px-3 rounded-xl bg-sky-400 text-slate-950 text-[9px] transition cursor-pointer">
-              Unlocked • Play
-            </button>
-          `;
+          tetrisActions.innerHTML = purchasedBadgeHtml;
         }
       }
 
       const colorActions = document.getElementById('shopColorModeActions');
       if (colorActions) {
-        if (!shopState.colorModeOwned) {
+        const previewBtn = `
+          <button type="button" onclick="toggleShopColorPreview()" class="w-full py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/40 text-sky-300 text-[8px] transition cursor-pointer">
+            ${showColorPreviewPanel ? 'Hide Preview' : '👁 Preview Colors'}
+          </button>
+        `;
+        if (!shopState.colorOwned) {
           const canAfford = shopState.points >= SHOP_PRICES.colorMode;
           colorActions.innerHTML = `
-            <button type="button" onclick="buyOrToggleColorMode()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[9px] transition cursor-pointer">
-              Buy (${SHOP_PRICES.colorMode} PTS)
+            ${previewBtn}
+            <button type="button" onclick="buyColorMode()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[8px] sm:text-[9px] transition cursor-pointer">
+              Buy (${SHOP_PRICES.colorMode})
             </button>
           `;
         } else {
           colorActions.innerHTML = `
-            <button type="button" onclick="buyOrToggleColorMode()" class="w-full py-2 px-3 rounded-xl ${shopState.colorModeEnabled ? 'bg-lime-400 text-slate-950' : 'bg-slate-800 text-lime-300 border border-lime-400/40'} text-[9px] transition cursor-pointer">
-              ${shopState.colorModeEnabled ? 'Color Mode: ON' : 'Turn Color ON'}
-            </button>
+            ${previewBtn}
+            ${purchasedBadgeHtml}
           `;
         }
       }
@@ -904,33 +1143,106 @@
         if (!shopState.melodyOwned) {
           const canAfford = shopState.points >= SHOP_PRICES.melody;
           melodyActions.innerHTML = `
-            <button type="button" onclick="buyOrToggleMelody()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[9px] transition cursor-pointer">
-              Buy (${SHOP_PRICES.melody} PTS)
+            <button type="button" onclick="toggleMelodyPreview()" class="w-full py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-300 text-[8px] transition cursor-pointer">
+              ${isPreviewListening ? '⏹ Stop Preview' : '♪ Listen Preview'}
             </button>
-          `;
-        } else if (shopState.melodyEnabled) {
-          melodyActions.innerHTML = `
-            <button type="button" onclick="buyOrToggleMelody()" class="w-full py-2 px-3 rounded-xl bg-amber-400 text-slate-950 text-[9px] transition cursor-pointer">
-              Playing (Stop)
+            <button type="button" onclick="buyMelody()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[8px] sm:text-[9px] transition cursor-pointer">
+              Buy (${SHOP_PRICES.melody})
             </button>
           `;
         } else {
-          melodyActions.innerHTML = `
-            <button type="button" onclick="buyOrToggleMelody()" class="w-full py-2 px-3 rounded-xl bg-slate-800 text-amber-300 border border-amber-400/40 text-[9px] transition cursor-pointer">
-              Play 8-Bit Track
-            </button>
-          `;
+          melodyActions.innerHTML = purchasedBadgeHtml;
         }
       }
     }
 
-    // DAS / ARR для плавного автоперемещения фигур в Тетрисе
+    function updateSettingsUI() {
+      const container = document.getElementById('settingsItemsList');
+      if (!container) return;
+
+      const sfxRow = `
+        <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-[10px] text-white">GAME SOUND EFFECTS (SFX)</h3>
+            <p class="text-[8px] text-slate-400 mt-1.5">Retro 8-bit beeps for eating, rotating, line clears & menus</p>
+          </div>
+          <button
+            type="button"
+            onclick="toggleSound()"
+            class="px-3.5 py-2 rounded-xl ${soundEnabled ? 'bg-[#9bc700] text-[#182100]' : 'bg-slate-800 text-slate-400 border border-slate-700'} text-[9px] shrink-0 transition cursor-pointer"
+          >
+            ${soundEnabled ? 'ON' : 'OFF'}
+          </button>
+        </div>
+      `;
+
+      const colorRow = `
+        <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-[10px] text-white">COLOR PIXEL MODE</h3>
+              <span class="text-[7px] px-1.5 py-0.5 rounded bg-sky-400/15 text-sky-300">SNAKE & TETRIS</span>
+            </div>
+            <p class="text-[8px] text-slate-400 mt-1.5">Switch between classic monochrome green LCD and full color pixel graphics</p>
+          </div>
+          ${
+            shopState.colorOwned
+              ? `<button
+                  type="button"
+                  onclick="toggleColorModeSetting()"
+                  class="px-3.5 py-2 rounded-xl ${shopState.colorEnabled ? 'bg-sky-400 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700'} text-[9px] shrink-0 transition cursor-pointer"
+                >
+                  ${shopState.colorEnabled ? 'COLOR: ON' : 'COLOR: OFF'}
+                </button>`
+              : `<button
+                  type="button"
+                  onclick="switchTab('shop')"
+                  class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 text-[8px] shrink-0 transition cursor-pointer"
+                >
+                  Locked (Shop)
+                </button>`
+          }
+        </div>
+      `;
+
+      const bgmRow = `
+        <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-[10px] text-white">8-BIT FINAL COUNTDOWN</h3>
+              <span class="text-[7px] px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300">BGM TRACK</span>
+            </div>
+            <p class="text-[8px] text-slate-400 mt-1.5">Toggle background chiptune synthesizer melody during gameplay</p>
+          </div>
+          ${
+            shopState.melodyOwned
+              ? `<button
+                  type="button"
+                  onclick="toggleBgmPlayback()"
+                  class="px-3.5 py-2 rounded-xl ${shopState.melodyEnabled ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700'} text-[9px] shrink-0 transition cursor-pointer"
+                >
+                  ${shopState.melodyEnabled ? 'MUSIC: ON' : 'MUSIC: OFF'}
+                </button>`
+              : `<button
+                  type="button"
+                  onclick="switchTab('shop')"
+                  class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 text-[8px] shrink-0 transition cursor-pointer"
+                >
+                  Locked (Shop)
+                </button>`
+          }
+        </div>
+      `;
+
+      container.innerHTML = sfxRow + colorRow + bgmRow;
+    }
+
     const keysDown = { left: false, right: false, down: false };
     let dasTimer = 0;
     let arrTimer = 0;
 
     // =========================================================================
-    // 3. ЗВУК, УВЕДОМЛЕНИЯ, ВКЛАДКИ И ПРОФИЛЬ
+    // 2. ЗВУК, УВЕДОМЛЕНИЯ, ВКЛАДКИ И ПРОФИЛЬ
     // =========================================================================
     function initAudio() {
       if (!soundEnabled) return;
@@ -991,10 +1303,11 @@
       }
       if (soundEnabled) {
         beep(820, 40);
-        if (shopState.melodyEnabled) startBgmLoop();
+        if (shopState.melodyEnabled || isPreviewListening) startBgmLoop();
       } else {
         stopBgmLoop();
       }
+      updateSettingsUI();
     };
 
     let toastTimer = null;
@@ -1009,21 +1322,25 @@
       toastTimer = setTimeout(() => {
         el.classList.add('opacity-0', 'translate-y-2');
         el.classList.remove('opacity-100', 'translate-y-0');
-      }, 2800);
+      }, 2400);
     }
 
-    window.switchTab = function (tabName) {
+    window.switchTab = function (tabName, withBeep = false) {
+      if (withBeep) {
+        beep(tabName === 'shop' ? 880 : 800, 45);
+      }
       const gameView = document.getElementById('gameView');
       const shopView = document.getElementById('shopView');
-      const profileView = document.getElementById('profileView');
+      const settingsView = document.getElementById('settingsView');
       const tabShopBtn = document.getElementById('tabShopBtn');
+      const tabSettingsBtn = document.getElementById('tabSettingsBtn');
       const tabSnakeBtn = document.getElementById('tabSnakeBtn');
       const tabTetrisBtn = document.getElementById('tabTetrisBtn');
-      const tabProfileBtn = document.getElementById('tabProfileBtn');
 
       const activeBtnClass = 'px-2.5 py-2 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-[9px] sm:text-[10px] transition flex items-center gap-1.5 cursor-pointer';
       const inactiveBtnClass = 'px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[9px] sm:text-[10px] text-slate-200 transition flex items-center gap-1.5 cursor-pointer';
       const inactiveShopClass = 'px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[9px] sm:text-[10px] text-amber-300 transition flex items-center gap-1.5 cursor-pointer';
+      const inactiveSettingsClass = 'px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[9px] sm:text-[10px] text-sky-300 transition flex items-center gap-1.5 cursor-pointer';
 
       if (tabName === 'shop') {
         if (gameState === 'PLAYING') {
@@ -1031,49 +1348,48 @@
           updateStatusUI();
         }
         if (gameView) gameView.classList.add('hidden');
-        if (profileView) profileView.classList.add('hidden');
+        if (settingsView) settingsView.classList.add('hidden');
         if (shopView) shopView.classList.remove('hidden');
         if (tabShopBtn) tabShopBtn.className = activeBtnClass;
+        if (tabSettingsBtn) tabSettingsBtn.className = inactiveSettingsClass;
         if (tabSnakeBtn) tabSnakeBtn.className = inactiveBtnClass;
         if (tabTetrisBtn) tabTetrisBtn.className = inactiveBtnClass;
-        if (tabProfileBtn) tabProfileBtn.className = inactiveBtnClass;
         updateShopUI();
-      } else if (tabName === 'profile') {
+        if (showColorPreviewPanel) renderShopColorPreviews();
+      } else if (tabName === 'settings') {
+        if (gameState === 'PLAYING') {
+          gameState = 'PAUSED';
+          updateStatusUI();
+        }
+        if (isPreviewListening) {
+          isPreviewListening = false;
+          if (!shopState.melodyEnabled) stopBgmLoop();
+        }
         if (gameView) gameView.classList.add('hidden');
         if (shopView) shopView.classList.add('hidden');
-        if (profileView) profileView.classList.remove('hidden');
+        if (settingsView) settingsView.classList.remove('hidden');
         if (tabShopBtn) tabShopBtn.className = inactiveShopClass;
+        if (tabSettingsBtn) tabSettingsBtn.className = activeBtnClass;
         if (tabSnakeBtn) tabSnakeBtn.className = inactiveBtnClass;
         if (tabTetrisBtn) tabTetrisBtn.className = inactiveBtnClass;
-        if (tabProfileBtn) tabProfileBtn.className = activeBtnClass;
-        updateProfileUI();
+        updateSettingsUI();
       } else {
-        if (profileView) profileView.classList.add('hidden');
+        if (isPreviewListening) {
+          isPreviewListening = false;
+          if (!shopState.melodyEnabled) stopBgmLoop();
+        }
         if (shopView) shopView.classList.add('hidden');
+        if (settingsView) settingsView.classList.add('hidden');
         if (gameView) gameView.classList.remove('hidden');
         if (tabShopBtn) tabShopBtn.className = inactiveShopClass;
+        if (tabSettingsBtn) tabSettingsBtn.className = inactiveSettingsClass;
         if (tabSnakeBtn) tabSnakeBtn.className = playMode === 'snake' ? activeBtnClass : inactiveBtnClass;
         if (tabTetrisBtn) tabTetrisBtn.className = playMode === 'tetris' ? activeBtnClass : inactiveBtnClass;
-        if (tabProfileBtn) tabProfileBtn.className = inactiveBtnClass;
         drawFrame();
       }
     };
 
     window.setPlayMode = function (mode) {
-      if (mode === 'tetris' && !shopState.tetrisUnlocked) {
-        playMode = 'tetris';
-        speedLocked = false;
-        updateLevelButtons();
-        initTetrisState();
-        gameState = 'LOCKED';
-        updateStatusUI();
-        renderBothLeaderboards();
-        switchTab('game');
-        beep(320, 60);
-        showToast('Unlock Tetris in Shop for 2500 PTS!');
-        return;
-      }
-
       playMode = mode === 'tetris' ? 'tetris' : 'snake';
       speedLocked = false;
       updateLevelButtons();
@@ -1089,45 +1405,10 @@
       beep(playMode === 'tetris' ? 840 : 760, 45);
     };
 
-    function loadProfile() {
-      try {
-        const savedNick = localStorage.getItem(NICKNAME_KEY);
-        if (savedNick && savedNick.trim()) {
-          playerNickname = savedNick.trim().slice(0, 16);
-        }
-      } catch (e) {}
-      updateProfileUI();
-    }
-
-    function updateProfileUI() {
-      const headerNick = document.getElementById('headerNickname');
-      const nickInput = document.getElementById('nicknameInput');
-      const snakeBest = document.getElementById('profileSnakeBest');
-      const tetrisBest = document.getElementById('profileTetrisBest');
-
-      if (headerNick) headerNick.textContent = playerNickname;
-      if (nickInput && document.activeElement !== nickInput) nickInput.value = playerNickname;
-      if (snakeBest) snakeBest.textContent = String(snakeHighScore).padStart(4, '0');
-      if (tetrisBest) tetrisBest.textContent = String(tetrisHighScore).padStart(6, '0');
-    }
-
-    window.saveProfileNickname = function (e) {
-      if (e) e.preventDefault();
-      const input = document.getElementById('nicknameInput');
-      const val = input ? input.value.trim() : '';
-      playerNickname = val ? val.slice(0, 16) : 'Player';
-      try {
-        localStorage.setItem(NICKNAME_KEY, playerNickname);
-      } catch (err) {}
-      updateProfileUI();
-      showToast(`Nickname saved: ${playerNickname}`);
-      beep(880, 45);
-    };
-
     // =========================================================================
-    // 4. ПИКСЕЛЬНОЕ БЕГУЩЕЕ ТАБЛО
+    // 3. ПИКСЕЛЬНОЕ БЕГУЩЕЕ ТАБЛО
     // =========================================================================
-    let tickerText = 'PIXEL BOY * SNAKE & ORIGINAL TETRIS * ARROWS / WASD * SPACE: HARD DROP * C: HOLD * SPEED 1-9';
+    let tickerText = 'PIXEL BOY * SNAKE & ORIGINAL TETRIS * EARN PIXEL COINS TO UNLOCK TETRIS, COLORS & 8-BIT MUSIC';
     let tickerPixelOffset = 0;
     let lastTickerTime = 0;
 
@@ -1247,7 +1528,7 @@
     }
 
     // =========================================================================
-    // 5. ДВА ЛИДЕРБОРДА ПО БОКАМ (МЕНЯЮТСЯ МЕСТАМИ ПРИ СМЕНЕ ИГРЫ)
+    // 4. ДВА ЛИДЕРБОРДА ПО БОКАМ (МЕНЯЮТСЯ МЕСТАМИ ПРИ СМЕНЕ ИГРЫ)
     // =========================================================================
     function loadLeaderboards() {
       try {
@@ -1434,7 +1715,6 @@
       if (val > snakeHighScore) {
         snakeHighScore = val;
         try { localStorage.setItem(SNAKE_HIGH_KEY, String(snakeHighScore)); } catch (e) {}
-        updateProfileUI();
       }
     }
 
@@ -1442,12 +1722,11 @@
       if (val > tetrisHighScore) {
         tetrisHighScore = val;
         try { localStorage.setItem(TETRIS_HIGH_KEY, String(tetrisHighScore)); } catch (e) {}
-        updateProfileUI();
       }
     }
 
     // =========================================================================
-    // 6. ПОЛЗУНОК СКОРОСТИ 1-9
+    // 5. ПОЛЗУНОК СКОРОСТИ 1-9 (ФИКСИРУЕТСЯ ВО ВРЕМЯ ИГРЫ)
     // =========================================================================
     function getSnakeStepInterval() {
       return Math.max(45, 225 - (speedLevel - 1) * 21);
@@ -1471,6 +1750,10 @@
         btn.className = 'ios-glass-btn';
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (speedLocked) {
+            showToast('Speed locked during game!');
+            return;
+          }
           setSpeedLevel(i);
         });
         container.appendChild(btn);
@@ -1478,6 +1761,7 @@
 
       let isDraggingSlider = false;
       const updateFromClientX = (clientX) => {
+        if (speedLocked) return;
         const rect = container.getBoundingClientRect();
         if (!rect.width) return;
         const ratio = Math.max(0, Math.min(0.9999, (clientX - rect.left) / rect.width));
@@ -1486,6 +1770,10 @@
       };
 
       container.addEventListener('pointerdown', (e) => {
+        if (speedLocked) {
+          showToast('Speed locked during game!');
+          return;
+        }
         isDraggingSlider = true;
         container.classList.add('dragging');
         if (container.setPointerCapture) {
@@ -1521,12 +1809,16 @@
 
       if (container) {
         container.setAttribute('aria-valuenow', String(speedLevel));
-        container.classList.remove('locked');
+        if (speedLocked) {
+          container.classList.add('locked');
+        } else {
+          container.classList.remove('locked');
+        }
       }
 
       if (lockHint) {
-        lockHint.textContent = `Lvl. ${speedLevel}`;
-        lockHint.className = 'text-[7px] text-[#9bc700]';
+        lockHint.textContent = speedLocked ? `Locked (${speedLevel})` : `Lvl. ${speedLevel}`;
+        lockHint.className = speedLocked ? 'text-[7px] text-amber-400' : 'text-[7px] text-[#9bc700]';
       }
 
       if (thumb) {
@@ -1543,6 +1835,10 @@
     }
 
     window.setSpeedLevel = function (lvl, silentRepeat = false) {
+      if (speedLocked) {
+        if (!silentRepeat) showToast('Speed locked during game!');
+        return;
+      }
       const clamped = Math.min(9, Math.max(1, lvl));
       const changed = clamped !== speedLevel;
       speedLevel = clamped;
@@ -1558,7 +1854,7 @@
     };
 
     // =========================================================================
-    // 7. ЛОГИКА ИГРЫ: ЗМЕЙКА (SNAKE)
+    // 6. ЛОГИКА ИГРЫ: ЗМЕЙКА (SNAKE)
     // =========================================================================
     function getAlignedGridCoords() {
       const xs = [];
@@ -1634,7 +1930,7 @@
     }
 
     // =========================================================================
-    // 8. ЛОГИКА ИГРЫ: ОРИГИНАЛЬНЫЙ GAME BOY ТЕТРИС
+    // 7. ЛОГИКА ИГРЫ: ОРИГИНАЛЬНЫЙ GAME BOY ТЕТРИС
     // =========================================================================
     function createEmptyTetrisBoard() {
       return Array.from({ length: TETRIS_ROWS }, () => Array(TETRIS_COLS).fill(null));
@@ -1675,7 +1971,6 @@
       const startY = type === 'I' ? -1 : 0;
 
       tetrisCurrent = { type, rot: 0, x: startX, y: startY };
-      tetrisCanHold = true;
 
       if (!isValidTetrisPosition(type, 0, startX, startY)) {
         triggerGameOver();
@@ -1687,8 +1982,6 @@
       tetrisBag = [];
       refillTetrisBag();
       refillTetrisBag();
-      tetrisHold = null;
-      tetrisCanHold = true;
       tetrisScore = 0;
       tetrisLines = 0;
       tetrisLevel = speedLevel;
@@ -1743,29 +2036,6 @@
         }
       }
       return false;
-    }
-
-    function holdTetrisPiece() {
-      if (!tetrisCurrent || !tetrisCanHold || tetrisClearingRows.length > 0) return;
-      const currentType = tetrisCurrent.type;
-      if (tetrisHold === null) {
-        tetrisHold = currentType;
-        spawnNextTetrisPiece();
-      } else {
-        const swappedType = tetrisHold;
-        tetrisHold = currentType;
-        const mat = getPieceMatrix(swappedType, 0);
-        const startX = Math.floor((TETRIS_COLS - mat[0].length) / 2);
-        const startY = swappedType === 'I' ? -1 : 0;
-        tetrisCurrent = { type: swappedType, rot: 0, x: startX, y: startY };
-        if (!isValidTetrisPosition(swappedType, 0, startX, startY)) {
-          triggerGameOver();
-          return;
-        }
-      }
-      tetrisCanHold = false;
-      beep(660, 35, 0.045);
-      drawFrame();
     }
 
     function lockTetrisPiece() {
@@ -1878,14 +2148,14 @@
         recordScoreInLeaderboard('tetris', tetrisScore, tetrisLevel);
         if (tetrisScore > 0) {
           addShopPoints(tetrisScore);
-          showToast(`+${tetrisScore} PTS added to Shop!`);
+          showToast(`+${tetrisScore} Pixel Coins!`);
         }
       } else {
         saveSnakeHighScore(snakeScore);
         recordScoreInLeaderboard('snake', snakeScore, speedLevel);
         if (snakeScore > 0) {
           addShopPoints(snakeScore);
-          showToast(`+${snakeScore} PTS added to Shop!`);
+          showToast(`+${snakeScore} Pixel Coins!`);
         }
       }
       updateStatusUI();
@@ -1895,12 +2165,10 @@
 
     window.startGame = function (initialDir = null) {
       if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
-        beep(280, 60);
-        showToast('Tetris is locked! Buy it in Shop (2500 PTS).');
+        showToast('Unlock Tetris in Shop for 500 Pixel Coins!');
         switchTab('shop');
         return;
       }
-
       initAudio();
       if (shopState.melodyEnabled && !bgmTimer) {
         startBgmLoop();
@@ -1915,7 +2183,7 @@
         }
       }
       gameState = 'PLAYING';
-      speedLocked = false;
+      speedLocked = true;
       updateLevelButtons();
       lastStepTime = performance.now();
       updateStatusUI();
@@ -1943,7 +2211,10 @@
         headerLabel.textContent = playMode === 'tetris' ? 'PIXEL BOY • TETRIS' : 'PIXEL BOY • SNAKE';
       }
       if (badge) {
-        if (gameState === 'LOCKED') badge.textContent = 'LOCKED';
+        if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
+          badge.textContent = 'LOCKED';
+          return;
+        }
         if (gameState === 'START') badge.textContent = 'READY';
         if (gameState === 'PLAYING') badge.textContent = playMode === 'tetris' ? `LVL ${tetrisLevel}` : `SPD ${speedLevel}`;
         if (gameState === 'PAUSED') badge.textContent = 'PAUSE';
@@ -1952,7 +2223,7 @@
     }
 
     // =========================================================================
-    // 9. ПИКСЕЛЬНЫЙ ШРИФТ И БУФЕР ЖК-ЭКРАНА (200 x 136)
+    // 8. ПИКСЕЛЬНЫЙ ШРИФТ И БУФЕР ЖК-ЭКРАНА (200 x 136)
     // =========================================================================
     const MINI_FONT = {
       '0': ['111', '101', '101', '101', '111'],
@@ -2001,7 +2272,7 @@
       'Ж': ['10101', '10101', '01110', '10101', '10101'],
       'З': ['111', '001', '011', '001', '111'],
       'И': ['1001', '1011', '1101', '1001', '1001'],
-      'Й': ['01110', '00000', '10001', '10101', '10001'],
+      'Й': ['0110', '1001', '1011', '1101', '1001'],
       'К': ['101', '101', '110', '101', '101'],
       'Л': ['011', '101', '101', '101', '101'],
       'М': ['10001', '11011', '10101', '10001', '10001'],
@@ -2055,6 +2326,15 @@
       lcdColorGrid[idx] = on ? color : null;
     }
 
+    function setFieldPx(x, y, on = 1, color = null) {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      if (ix < FIELD_MIN_X || iy < FIELD_MIN_Y || ix > FIELD_MAX_X || iy > FIELD_MAX_Y) return;
+      const idx = iy * LCD_COLS + ix;
+      lcdGrid[idx] = on ? 3 : 0;
+      lcdColorGrid[idx] = on ? color : null;
+    }
+
     function fillRectPx(x, y, w, h, shade = 3, color = null) {
       for (let dy = 0; dy < h; dy++) {
         for (let dx = 0; dx < w; dx++) {
@@ -2063,7 +2343,7 @@
       }
     }
 
-    function getPixelTextWidth(text, scale = 1) {
+    function getPixelTextWidth(text, scale = 2) {
       const str = String(text).toUpperCase();
       let totalW = 0;
       for (let i = 0; i < str.length; i++) {
@@ -2073,25 +2353,26 @@
       return totalW;
     }
 
-    function drawPixelText(text, x, y, centered = false, scale = 2, maxWidth = LCD_COLS) {
+    function drawPixelText(text, x, y, centered = false, scale = 2, maxWidth = LCD_COLS, customColor = null) {
       const str = String(text).toUpperCase();
       let effectiveScale = scale;
       let totalW = getPixelTextWidth(str, effectiveScale);
 
-      // Если текст шире доступной области, аккуратно уменьшаем масштаб до 1
-      while (effectiveScale > 1 && totalW > maxWidth) {
-        effectiveScale -= 1;
+      if (totalW > maxWidth && effectiveScale > 1) {
+        effectiveScale = 1;
         totalW = getPixelTextWidth(str, effectiveScale);
       }
 
-      let cursorX = centered ? x + Math.floor((maxWidth - totalW) / 2) : x;
+      let cursorX = centered ? x + Math.max(0, Math.floor((maxWidth - totalW) / 2)) : x;
 
       for (let i = 0; i < str.length; i++) {
         const glyph = MINI_FONT[str[i]] || MINI_FONT[' '];
+        const gw = glyph[0].length * effectiveScale;
+        if (cursorX + gw > x + maxWidth) break;
         for (let row = 0; row < glyph.length; row++) {
           for (let col = 0; col < glyph[row].length; col++) {
             if (glyph[row][col] === '1') {
-              fillRectPx(cursorX + col * effectiveScale, y + row * effectiveScale, effectiveScale, effectiveScale, 3);
+              fillRectPx(cursorX + col * effectiveScale, y + row * effectiveScale, effectiveScale, effectiveScale, 3, customColor);
             }
           }
         }
@@ -2099,27 +2380,59 @@
       }
     }
 
-    function drawOverlayBox(lines, centerX = 0, areaWidth = LCD_COLS) {
-      // Автоматически выбираем компактный масштаб 1 для узкого стакана Тетриса (70px)
-      const isCompact = areaWidth < 110;
-      const scale = isCompact ? 1 : 2;
-      const lineStep = isCompact ? 9 : 15;
-      const padV = isCompact ? 6 : 8;
-      const boxW = isCompact ? Math.min(areaWidth - 6, 62) : Math.min(areaWidth - 8, 168);
-      const boxH = lines.length * lineStep + padV * 2 - (isCompact ? 3 : 2);
-      const boxX = centerX + Math.floor((areaWidth - boxW) / 2);
+    function drawOverlayBox(lines, centerX = 0, areaWidth = LCD_COLS, isColored = false) {
+      const scale = 2;
+      const lineStep = 15;
+      const maxLinePx = Math.max(...lines.map((l) => getPixelTextWidth(l, scale)));
+      const boxW = Math.min(LCD_COLS - 12, Math.max(128, maxLinePx + 20));
+      const boxH = lines.length * lineStep + 14;
+      const boxX = Math.max(6, Math.min(LCD_COLS - boxW - 6, centerX + Math.floor((areaWidth - boxW) / 2)));
       const boxY = Math.floor((LCD_ROWS - boxH) / 2);
-      const borderT = isCompact ? 1 : 2;
 
-      fillRectPx(boxX, boxY, boxW, boxH, 0);
-      fillRectPx(boxX, boxY, boxW, borderT, 3);
-      fillRectPx(boxX, boxY + boxH - borderT, boxW, borderT, 3);
-      fillRectPx(boxX, boxY, borderT, boxH, 3);
-      fillRectPx(boxX + boxW - borderT, boxY, borderT, boxH, 3);
+      const bgCol = isColored ? '#1e293b' : null;
+      const borderCol = isColored ? '#fde047' : null;
+      const textCol = isColored ? '#ffffff' : null;
+
+      fillRectPx(boxX, boxY, boxW, boxH, isColored ? 1 : 0, bgCol);
+      fillRectPx(boxX, boxY, boxW, 2, 3, borderCol);
+      fillRectPx(boxX, boxY + boxH - 2, boxW, 2, 3, borderCol);
+      fillRectPx(boxX, boxY, 2, boxH, 3, borderCol);
+      fillRectPx(boxX + boxW - 2, boxY, 2, boxH, 3, borderCol);
 
       lines.forEach((line, idx) => {
-        drawPixelText(line, boxX + 2, boxY + padV + idx * lineStep, true, scale, boxW - 4);
+        drawPixelText(line, boxX + 4, boxY + 8 + idx * lineStep, true, scale, boxW - 8, textCol);
       });
+    }
+
+    function blitBufferToTargetCanvas(targetCtx, targetW, targetH, bgFallback = COLOR_BG) {
+      targetCtx.fillStyle = bgFallback;
+      targetCtx.fillRect(0, 0, targetW, targetH);
+
+      const cellW = targetW / LCD_COLS;
+      const cellH = targetH / LCD_ROWS;
+      const gapX = Math.max(0.4, cellW * 0.14);
+      const gapY = Math.max(0.4, cellH * 0.14);
+
+      for (let py = 0; py < LCD_ROWS; py++) {
+        for (let px = 0; px < LCD_COLS; px++) {
+          const idx = py * LCD_COLS + px;
+          const val = lcdGrid[idx];
+          const customColor = lcdColorGrid[idx];
+          if (val === 0) {
+            targetCtx.fillStyle = COLOR_GHOST;
+          } else if (customColor) {
+            targetCtx.fillStyle = customColor;
+          } else {
+            targetCtx.fillStyle = DMG_SHADES[val] || COLOR_INK;
+          }
+          targetCtx.fillRect(
+            px * cellW + gapX * 0.5,
+            py * cellH + gapY * 0.5,
+            cellW - gapX,
+            cellH - gapY
+          );
+        }
+      }
     }
 
     function blitLcdBufferToCanvas() {
@@ -2133,93 +2446,105 @@
         canvas.height = targetH;
       }
 
-      ctx.fillStyle = COLOR_BG;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      const cellW = canvas.width / LCD_COLS;
-      const cellH = canvas.height / LCD_ROWS;
-      const gapX = Math.max(0.4, cellW * 0.14);
-      const gapY = Math.max(0.4, cellH * 0.14);
-
-      for (let py = 0; py < LCD_ROWS; py++) {
-        for (let px = 0; px < LCD_COLS; px++) {
-          const idx = py * LCD_COLS + px;
-          const val = lcdGrid[idx];
-          const customColor = lcdColorGrid[idx];
-          if (val === 0) {
-            ctx.fillStyle = COLOR_GHOST;
-          } else if (customColor) {
-            ctx.fillStyle = customColor;
-          } else {
-            ctx.fillStyle = DMG_SHADES[val] || COLOR_INK;
-          }
-          ctx.fillRect(
-            px * cellW + gapX * 0.5,
-            py * cellH + gapY * 0.5,
-            cellW - gapX,
-            cellH - gapY
-          );
-        }
-      }
+      const bgFallback = shopState.colorEnabled
+        ? (playMode === 'tetris' ? '#451a03' : '#ecfccb')
+        : COLOR_BG;
+      blitBufferToTargetCanvas(ctx, canvas.width, canvas.height, bgFallback);
     }
 
     // =========================================================================
-    // 10. ОТРИСОВКА ЗМЕЙКИ (PIXEL BOY • SNAKE)
+    // 9. ОТРИСОВКА ЗМЕЙКИ (PIXEL BOY • SNAKE — ТРАВЯНОЕ ПОЛЕ В ЦВЕТНОМ РЕЖИМЕ)
     // =========================================================================
-    function drawBrickColumn(startX, startY, width, height) {
+    function drawBrickColumn(startX, startY, width, height, isColored = false) {
       for (let y = startY; y < startY + height; y++) {
         const brickRow = Math.floor((y - startY) / 4);
         const isMortarH = (y - startY) % 4 === 3;
         for (let x = startX; x < startX + width; x++) {
           if (isMortarH) {
-            setPx(x, y, 2);
+            setPx(x, y, 2, isColored ? '#fed7aa' : null);
           } else {
             const offset = (brickRow % 2) * 3;
             const isMortarV = (x - startX + offset) % 6 === 5;
-            setPx(x, y, isMortarV ? 2 : 3);
+            if (isColored) {
+              setPx(x, y, isMortarV ? 2 : 3, isMortarV ? '#fed7aa' : '#b91c1c');
+            } else {
+              setPx(x, y, isMortarV ? 2 : 3);
+            }
           }
         }
       }
     }
 
+    function drawFullBrickField(isColored = false) {
+      if (!isColored) return;
+      for (let y = 0; y < LCD_ROWS; y++) {
+        const brickRow = Math.floor(y / 5);
+        const isMortarH = y % 5 === 4;
+        for (let x = 0; x < LCD_COLS; x++) {
+          if (isMortarH) {
+            setPx(x, y, 1, '#9a3412');
+          } else {
+            const offset = (brickRow % 2) * 4;
+            const isMortarV = (x + offset) % 8 === 7;
+            setPx(x, y, 1, isMortarV ? '#9a3412' : '#7c2d12');
+          }
+        }
+      }
+      drawBrickColumn(4, 2, 12, 132, true);
+      drawBrickColumn(94, 2, 12, 132, true);
+    }
+
     function drawSnakeHUD() {
+      const isColored = shopState.colorEnabled;
+
+      if (isColored) {
+        // Верхняя травяная плашка HUD и сочный пиксельный газон на поле
+        for (let py = 0; py < LCD_ROWS; py++) {
+          for (let px = 0; px < LCD_COLS; px++) {
+            const isField = px >= FIELD_MIN_X && px <= FIELD_MAX_X && py >= FIELD_MIN_Y && py <= FIELD_MAX_Y;
+            if (!isField) {
+              setPx(px, py, 1, '#a7f3d0');
+            } else {
+              const tileX = Math.floor((px - FIELD_MIN_X) / 8);
+              const tileY = Math.floor((py - FIELD_MIN_Y) / 8);
+              const isAlt = (tileX + tileY) % 2 === 0;
+              const localX = (px - FIELD_MIN_X) % 8;
+              const localY = (py - FIELD_MIN_Y) % 8;
+              const isBlade = (localX === 2 && localY === 3) || (localX === 5 && localY === 6);
+              setPx(px, py, 1, isBlade ? '#65a30d' : (isAlt ? '#bef264' : '#a3e635'));
+            }
+          }
+        }
+      }
+
+      const inkCol = isColored ? '#14532d' : null;
       const scoreStr = String(snakeScore).padStart(4, '0');
-      drawPixelText(scoreStr, 4, 4, false, 2);
+      drawPixelText(scoreStr, 4, 4, false, 2, 80, inkCol);
 
       const rightStr = `BEST:${String(snakeHighScore).padStart(4, '0')}`;
-      let rw = 0;
-      for (let i = 0; i < rightStr.length; i++) {
-        rw += ((MINI_FONT[rightStr[i]] || MINI_FONT[' '])[0].length + (i < rightStr.length - 1 ? 1 : 0)) * 2;
-      }
-      drawPixelText(rightStr, LCD_COLS - rw - 4, 4, false, 2);
+      const rw = getPixelTextWidth(rightStr, 2);
+      drawPixelText(rightStr, LCD_COLS - rw - 4, 4, false, 2, 120, inkCol);
 
-      fillRectPx(2, TOP_BORDER_Y, LCD_COLS - 4, 2, 3);
+      fillRectPx(2, TOP_BORDER_Y, LCD_COLS - 4, 2, 3, inkCol);
 
       const borderTop = FIELD_MIN_Y - 2;
       const borderBottom = FIELD_MAX_Y + 1;
       const borderLeft = FIELD_MIN_X - 2;
       const borderRight = FIELD_MAX_X + 1;
 
-      drawBrickColumn(2, borderTop, 11, borderBottom - borderTop + 2);
-      drawBrickColumn(LCD_COLS - 13, borderTop, 11, borderBottom - borderTop + 2);
+      drawBrickColumn(2, borderTop, 11, borderBottom - borderTop + 2, isColored);
+      drawBrickColumn(LCD_COLS - 13, borderTop, 11, borderBottom - borderTop + 2, isColored);
 
-      fillRectPx(borderLeft, borderTop, borderRight - borderLeft + 2, 2, 3);
-      fillRectPx(borderLeft, borderBottom, borderRight - borderLeft + 2, 2, 3);
-      fillRectPx(borderLeft, borderTop, 2, borderBottom - borderTop + 2, 3);
-      fillRectPx(borderRight, borderTop, 2, borderBottom - borderTop + 2, 3);
+      fillRectPx(borderLeft, borderTop, borderRight - borderLeft + 2, 2, 3, inkCol);
+      fillRectPx(borderLeft, borderBottom, borderRight - borderLeft + 2, 2, 3, inkCol);
+      fillRectPx(borderLeft, borderTop, 2, borderBottom - borderTop + 2, 3, inkCol);
+      fillRectPx(borderRight, borderTop, 2, borderBottom - borderTop + 2, 3, inkCol);
     }
 
-    function drawFilledFoodCircle(cx, cy) {
-      const isColored = shopState.colorModeEnabled;
-      const appleBody = isColored ? '#dc2626' : null;
+    function drawFilledFoodCircle(cx, cy, forceColor = null) {
+      const isColored = forceColor !== null ? forceColor : shopState.colorEnabled;
+      const appleBody = isColored ? '#ef4444' : null;
       const appleHighlight = isColored ? '#fca5a5' : null;
-      const appleLeaf = isColored ? '#16a34a' : null;
-
-      if (isColored) {
-        setFieldPx(cx, cy - 4, 1, appleLeaf);
-        setFieldPx(cx + 1, cy - 4, 1, appleLeaf);
-      }
-
       const apple = [
         '0011100',
         '0111110',
@@ -2241,14 +2566,14 @@
       }
     }
 
-    function drawSnakeEntity(entitySnake, entityDir) {
+    function drawSnakeEntity(entitySnake, entityDir, forceColor = null) {
       if (!entitySnake || entitySnake.length === 0) return;
 
-      const isColored = shopState.colorModeEnabled;
+      const isColored = forceColor !== null ? forceColor : shopState.colorEnabled;
       const bodyColor = isColored ? '#15803d' : null;
-      const stripeColor = isColored ? '#4ade80' : null;
+      const stripeColor = isColored ? '#22c55e' : null;
       const headColor = isColored ? '#166534' : null;
-      const tongueColor = isColored ? '#ef4444' : null;
+      const tongueColor = isColored ? '#dc2626' : null;
       const eyeBg = isColored ? '#fef08a' : null;
 
       for (let i = entitySnake.length - 1; i >= 1; i--) {
@@ -2294,11 +2619,7 @@
               setFieldPx(px + perpX * w, py + perpY * w, 1, isColored ? col : null);
             }
             if ((s === 3 || s === 4) && i % 2 === 1) {
-              if (isColored) {
-                setFieldPx(px, py, 1, stripeColor);
-              } else {
-                setFieldPx(px, py, 0, null);
-              }
+              setFieldPx(px, py, 0, isColored ? '#a3e635' : null);
             }
           }
         }
@@ -2370,21 +2691,22 @@
       drawSnakeEntity(snake, snakeDir);
 
       if (gameState === 'START') {
-        drawOverlayBox(['PIXEL BOY', `SPEED: ${speedLevel}`, 'PRESS START']);
+        drawOverlayBox(['PIXEL BOY', `SPEED: ${speedLevel}`, 'PRESS START'], 0, LCD_COLS, shopState.colorEnabled);
       } else if (gameState === 'PAUSED') {
-        drawOverlayBox(['PAUSED', 'SPACE TO RESUME']);
+        drawOverlayBox(['PAUSED', 'SPACE TO RESUME'], 0, LCD_COLS, shopState.colorEnabled);
       } else if (gameState === 'GAMEOVER') {
-        drawOverlayBox(['GAME OVER', `SCORE: ${snakeScore}`, 'PRESS START']);
+        drawOverlayBox(['GAME OVER', `SCORE: ${snakeScore}`, 'PRESS START'], 0, LCD_COLS, shopState.colorEnabled);
       }
 
       blitLcdBufferToCanvas();
     }
 
     // =========================================================================
-    // 11. ОТРИСОВКА ОРИГИНАЛЬНОГО GAME BOY ТЕТРИСА (200 x 136)
+    // 10. ОТРИСОВКА ОРИГИНАЛЬНОГО GAME BOY ТЕТРИСА (КИРПИЧНОЕ ПОЛЕ В ЦВЕТНОМ РЕЖИМЕ)
     // =========================================================================
-    function drawDmgBlock(px, py, type, size = 7) {
-      const pal = shopState.colorModeEnabled ? (TETRIS_COLOR_PALETTES[type] || null) : null;
+    function drawDmgBlock(px, py, type, size = 7, forceColor = null) {
+      const useColor = forceColor !== null ? forceColor : shopState.colorEnabled;
+      const pal = useColor ? (TETRIS_COLOR_PALETTES[type] || null) : null;
 
       if (size === 7) {
         if (pal) {
@@ -2433,7 +2755,7 @@
     }
 
     function drawDmgGhostBlock(px, py, size = 7) {
-      const col = shopState.colorModeEnabled ? '#4f6900' : null;
+      const col = shopState.colorEnabled ? '#fde047' : null;
       for (let d = 0; d < size; d += 2) {
         setPx(px + d, py, 2, col);
         setPx(px + d, py + size - 1, 2, col);
@@ -2442,10 +2764,10 @@
       }
     }
 
-    function drawMiniPieceInBox(type, boxX, boxY, boxW, boxH) {
+    function drawMiniPieceInBox(type, boxX, boxY, boxW, boxH, forceColor = null) {
       if (!type || !TETROMINOES[type]) return;
       const mat = TETROMINOES[type][0];
-      const cell = 5;
+      const cell = 7;
       let minC = 4, maxC = 0, minR = 4, maxR = 0;
       for (let r = 0; r < mat.length; r++) {
         for (let c = 0; c < mat[r].length; c++) {
@@ -2465,7 +2787,7 @@
       for (let r = minR; r <= maxR; r++) {
         for (let c = minC; c <= maxC; c++) {
           if (mat[r][c]) {
-            drawDmgBlock(ox + (c - minC) * cell, oy + (r - minR) * cell, type, cell);
+            drawDmgBlock(ox + (c - minC) * cell, oy + (r - minR) * cell, type, cell, forceColor);
           }
         }
       }
@@ -2473,6 +2795,14 @@
 
     function renderTetrisScreen() {
       clearLcdBuffer();
+      const isColored = shopState.colorEnabled;
+
+      if (isColored) {
+        drawFullBrickField(true);
+      } else {
+        drawBrickColumn(4, 2, 12, 132, false);
+        drawBrickColumn(94, 2, 12, 132, false);
+      }
 
       const cell = 7;
       const boardW = TETRIS_COLS * cell;
@@ -2480,13 +2810,17 @@
       const boardX = 20;
       const boardY = 4;
 
-      drawBrickColumn(4, 2, 12, 132);
-      drawBrickColumn(94, 2, 12, 132);
+      if (isColored) {
+        fillRectPx(boardX, boardY, boardW, boardH, 1, '#271005');
+      }
 
-      fillRectPx(boardX - 2, boardY - 2, boardW + 4, 2, 3);
-      fillRectPx(boardX - 2, boardY + boardH, boardW + 4, 2, 3);
-      fillRectPx(boardX - 2, boardY - 2, 2, boardH + 4, 3);
-      fillRectPx(boardX + boardW, boardY - 2, 2, boardH + 4, 3);
+      const inkCol = isColored ? '#fed7aa' : null;
+      const panelTextCol = isColored ? '#fde047' : null;
+
+      fillRectPx(boardX - 2, boardY - 2, boardW + 4, 2, 3, inkCol);
+      fillRectPx(boardX - 2, boardY + boardH, boardW + 4, 2, 3, inkCol);
+      fillRectPx(boardX - 2, boardY - 2, 2, boardH + 4, 3, inkCol);
+      fillRectPx(boardX + boardW, boardY - 2, 2, boardH + 4, 3, inkCol);
 
       for (let r = 0; r < TETRIS_ROWS; r++) {
         const isClearing = tetrisClearingRows.includes(r);
@@ -2495,7 +2829,7 @@
           if (val) {
             if (isClearing) {
               const flash = Math.floor(tetrisClearTimer / 45) % 2 === 0;
-              if (flash) fillRectPx(boardX + c * cell, boardY + r * cell, cell, cell, 3);
+              if (flash) fillRectPx(boardX + c * cell, boardY + r * cell, cell, cell, 3, isColored ? '#ffffff' : null);
             } else {
               drawDmgBlock(boardX + c * cell, boardY + r * cell, val, cell);
             }
@@ -2503,7 +2837,7 @@
         }
       }
 
-      if (tetrisCurrent && tetrisClearingRows.length === 0 && gameState !== 'START') {
+      if (tetrisCurrent && tetrisClearingRows.length === 0 && gameState !== 'START' && shopState.tetrisUnlocked) {
         const ghostY = getGhostY();
         const mat = getPieceMatrix(tetrisCurrent.type, tetrisCurrent.rot);
         if (ghostY > tetrisCurrent.y) {
@@ -2528,45 +2862,40 @@
       const panelW = 84;
       const panelY = 2;
       const panelH = 132;
-      const innerPanelX = panelX + 2;
-      const innerPanelW = panelW - 4;
 
-      fillRectPx(panelX, panelY, panelW, 2, 3);
-      fillRectPx(panelX, panelY + panelH - 2, panelW, 2, 3);
-      fillRectPx(panelX, panelY, 2, panelH, 3);
-      fillRectPx(panelX + panelW - 2, panelY, 2, panelH, 3);
+      if (isColored) {
+        fillRectPx(panelX + 2, panelY + 2, panelW - 4, panelH - 4, 1, '#271005');
+      }
 
-      drawPixelText('SCORE', innerPanelX, 8, true, 2, innerPanelW);
-      drawPixelText(String(tetrisScore).padStart(6, '0'), innerPanelX, 22, true, 2, innerPanelW);
-      fillRectPx(panelX + 4, 35, panelW - 8, 2, 3);
+      fillRectPx(panelX, panelY, panelW, 2, 3, inkCol);
+      fillRectPx(panelX, panelY + panelH - 2, panelW, 2, 3, inkCol);
+      fillRectPx(panelX, panelY, 2, panelH, 3, inkCol);
+      fillRectPx(panelX + panelW - 2, panelY, 2, panelH, 3, inkCol);
 
-      drawPixelText('LEVEL', innerPanelX, 40, true, 2, innerPanelW);
-      drawPixelText(String(tetrisLevel).padStart(2, '0'), innerPanelX, 53, true, 2, innerPanelW);
-      fillRectPx(panelX + 4, 66, panelW - 8, 2, 3);
+      drawPixelText('SCORE', panelX + 4, 8, true, 2, panelW - 8, panelTextCol);
+      drawPixelText(String(tetrisScore).padStart(6, '0'), panelX + 4, 22, true, 2, panelW - 8, isColored ? '#ffffff' : null);
+      fillRectPx(panelX + 4, 35, panelW - 8, 2, 3, inkCol);
 
-      drawPixelText('LINES', innerPanelX, 71, true, 2, innerPanelW);
-      drawPixelText(String(tetrisLines).padStart(3, '0'), innerPanelX, 84, true, 2, innerPanelW);
-      fillRectPx(panelX + 4, 97, panelW - 8, 2, 3);
+      drawPixelText('LEVEL', panelX + 4, 40, true, 2, panelW - 8, panelTextCol);
+      drawPixelText(String(tetrisLevel).padStart(2, '0'), panelX + 4, 53, true, 2, panelW - 8, isColored ? '#ffffff' : null);
+      fillRectPx(panelX + 4, 66, panelW - 8, 2, 3, inkCol);
 
-      const halfW = Math.floor((innerPanelW - 2) / 2);
-      const midX = innerPanelX + halfW;
-      fillRectPx(midX, 99, 2, 31, 3);
-
-      drawPixelText('HOLD', innerPanelX, 101, true, 1, halfW);
-      drawMiniPieceInBox(tetrisHold, innerPanelX, 108, halfW, 20);
+      drawPixelText('LINES', panelX + 4, 71, true, 2, panelW - 8, panelTextCol);
+      drawPixelText(String(tetrisLines).padStart(3, '0'), panelX + 4, 84, true, 2, panelW - 8, isColored ? '#ffffff' : null);
+      fillRectPx(panelX + 4, 97, panelW - 8, 2, 3, inkCol);
 
       const nextType = tetrisBag[0] || null;
-      drawPixelText('NEXT', midX + 2, 101, true, 1, halfW);
-      drawMiniPieceInBox(nextType, midX + 2, 108, halfW, 20);
+      drawPixelText('NEXT', panelX + 4, 100, true, 2, panelW - 8, panelTextCol);
+      drawMiniPieceInBox(nextType, panelX + 4, 112, panelW - 8, 19);
 
-      if (gameState === 'LOCKED') {
-        drawOverlayBox(['LOCKED', '2500 PTS', 'GO SHOP'], boardX, boardW);
+      if (!shopState.tetrisUnlocked) {
+        drawOverlayBox(['TETRIS LOCKED', '500 COINS', 'GO TO SHOP'], 0, LCD_COLS, isColored);
       } else if (gameState === 'START') {
-        drawOverlayBox(['TETRIS', `SPD: ${speedLevel}`, 'START'], boardX, boardW);
+        drawOverlayBox(['TETRIS', `SPEED: ${speedLevel}`, 'PRESS START'], 0, LCD_COLS, isColored);
       } else if (gameState === 'PAUSED') {
-        drawOverlayBox(['PAUSED', 'PRESS P'], boardX, boardW);
+        drawOverlayBox(['PAUSED', 'P TO RESUME'], 0, LCD_COLS, isColored);
       } else if (gameState === 'GAMEOVER') {
-        drawOverlayBox(['GAME OVER', `${tetrisScore}`, 'RETRY'], boardX, boardW);
+        drawOverlayBox(['GAME OVER', `SCORE: ${tetrisScore}`, 'PRESS START'], 0, LCD_COLS, isColored);
       }
 
       blitLcdBufferToCanvas();
@@ -2581,7 +2910,7 @@
     }
 
     // =========================================================================
-    // 12. УПРАВЛЕНИЕ С КЛАВИАТУРЫ, МЫШИ И СВАЙПАМИ
+    // 11. УПРАВЛЕНИЕ С КЛАВИАТУРЫ, МЫШИ И СВАЙПАМИ
     // =========================================================================
     window.handleSnakeDirection = function (newDirName) {
       const map = {
@@ -2610,10 +2939,9 @@
     };
 
     document.addEventListener('keydown', (e) => {
-      if (document.activeElement && (document.activeElement.id === 'tickerInput' || document.activeElement.id === 'nicknameInput')) {
+      if (document.activeElement && document.activeElement.id === 'tickerInput') {
         if (e.key === 'Escape') {
-          if (document.activeElement.id === 'tickerInput') toggleTickerEditor();
-          else document.activeElement.blur();
+          toggleTickerEditor();
         }
         return;
       }
@@ -2622,7 +2950,7 @@
         e.preventDefault();
       }
 
-      if (e.key === 'p' || e.key === 'P') {
+      if (e.code === 'KeyP') {
         if (gameState === 'PLAYING' || gameState === 'PAUSED') {
           togglePause();
         }
@@ -2635,54 +2963,57 @@
       }
 
       if (playMode === 'tetris') {
-        if (gameState === 'LOCKED') {
-          if (e.code === 'Space' || e.key === 'Enter') {
+        if (!shopState.tetrisUnlocked) {
+          if (e.code === 'Space' || e.code === 'Enter') {
             switchTab('shop');
           }
           return;
         }
         if (gameState === 'START' || gameState === 'GAMEOVER') {
-          if (e.code === 'Space' || e.key === 'Enter' || e.key.startsWith('Arrow')) {
+          if (
+            e.code === 'Space' ||
+            e.code === 'Enter' ||
+            e.code.startsWith('Arrow') ||
+            ['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)
+          ) {
             startGame();
           }
           return;
         }
         if (gameState !== 'PLAYING') return;
 
-        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
           if (!keysDown.left) {
             keysDown.left = true;
             dasTimer = 0;
             arrTimer = 0;
             moveTetrisHorizontal(-1);
           }
-        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
           if (!keysDown.right) {
             keysDown.right = true;
             dasTimer = 0;
             arrTimer = 0;
             moveTetrisHorizontal(1);
           }
-        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
           keysDown.down = true;
           softDropTetris();
-        } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 'x' || e.key === 'X') {
+        } else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyX') {
           rotateTetris(1);
-        } else if (e.key === 'z' || e.key === 'Z' || e.key === 'Control') {
+        } else if (e.code === 'KeyZ' || e.key === 'Control') {
           rotateTetris(-1);
         } else if (e.code === 'Space') {
           hardDropTetris();
-        } else if (e.key === 'c' || e.key === 'C' || e.key === 'Shift') {
-          holdTetrisPiece();
         }
       } else {
-        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') {
           handleSnakeDirection('UP');
-        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
           handleSnakeDirection('DOWN');
-        } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
           handleSnakeDirection('LEFT');
-        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
           handleSnakeDirection('RIGHT');
         } else if (e.code === 'Space') {
           if (gameState === 'START' || gameState === 'GAMEOVER') {
@@ -2690,26 +3021,28 @@
           } else {
             togglePause();
           }
-        } else if (e.key === 'Enter') {
+        } else if (e.code === 'Enter') {
           if (gameState !== 'PLAYING') startGame();
         }
       }
     });
 
     document.addEventListener('keyup', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         keysDown.left = false;
-      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         keysDown.right = false;
-      } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
         keysDown.down = false;
       }
     });
 
     canvas.addEventListener('click', () => {
-      if (gameState === 'LOCKED') {
+      if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
         switchTab('shop');
-      } else if (gameState === 'START' || gameState === 'GAMEOVER') {
+        return;
+      }
+      if (gameState === 'START' || gameState === 'GAMEOVER') {
         startGame();
       } else if (gameState === 'PAUSED') {
         togglePause();
@@ -2734,21 +3067,22 @@
       const dy = e.changedTouches[0].clientY - touchStartY;
 
       if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
-        if (gameState === 'LOCKED') switchTab('shop');
-        else if (gameState === 'START' || gameState === 'GAMEOVER') startGame();
+        if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
+          switchTab('shop');
+          return;
+        }
+        if (gameState === 'START' || gameState === 'GAMEOVER') startGame();
         else if (gameState === 'PAUSED') togglePause();
         else if (playMode === 'tetris' && gameState === 'PLAYING') rotateTetris(1);
         return;
       }
 
       if (playMode === 'tetris') {
-        if (gameState !== 'PLAYING') return;
+        if (!shopState.tetrisUnlocked || gameState !== 'PLAYING') return;
         if (Math.abs(dx) > Math.abs(dy)) {
           moveTetrisHorizontal(dx > 0 ? 1 : -1);
         } else if (dy > 0) {
           hardDropTetris();
-        } else {
-          holdTetrisPiece();
         }
       } else {
         if (Math.abs(dx) > Math.abs(dy)) {
@@ -2760,7 +3094,7 @@
     }, { passive: true });
 
     // =========================================================================
-    // 13. ГЛАВНЫЙ ЦИКЛ АНИМАЦИИ
+    // 12. ГЛАВНЫЙ ЦИКЛ АНИМАЦИИ
     // =========================================================================
     let prevLoopTime = 0;
 
@@ -2813,13 +3147,13 @@
 
     window.addEventListener('resize', () => {
       drawFrame();
+      if (showColorPreviewPanel) renderShopColorPreviews();
     });
 
     window.onload = function () {
       loadTickerText();
       loadHighScores();
       loadShopState();
-      loadProfile();
       loadLeaderboards();
       buildSpeedButtons();
       initSnakeState();
