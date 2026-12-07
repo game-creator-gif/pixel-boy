@@ -1291,6 +1291,51 @@
       setTimeout(() => beep(210, 170, 0.06), 205);
     }
 
+    function playCartridgeSwitchSound() {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        // Короткий механический щелчок вставки картриджа
+        const clickOsc = audioCtx.createOscillator();
+        const clickGain = audioCtx.createGain();
+        clickOsc.type = 'triangle';
+        clickOsc.frequency.setValueAtTime(190, now);
+        clickOsc.frequency.exponentialRampToValueAtTime(75, now + 0.035);
+        clickGain.gain.setValueAtTime(0.08, now);
+        clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+        clickOsc.connect(clickGain);
+        clickGain.connect(audioCtx.destination);
+        clickOsc.start(now);
+        clickOsc.stop(now + 0.045);
+
+        // Фирменный ретро-сигнал включения "ба-динь!" (C6 -> C7)
+        const note1 = audioCtx.createOscillator();
+        const gain1 = audioCtx.createGain();
+        note1.type = 'square';
+        note1.frequency.setValueAtTime(1046.5, now + 0.05);
+        gain1.gain.setValueAtTime(0.045, now + 0.05);
+        gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+        note1.connect(gain1);
+        gain1.connect(audioCtx.destination);
+        note1.start(now + 0.05);
+        note1.stop(now + 0.135);
+
+        const note2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        note2.type = 'square';
+        note2.frequency.setValueAtTime(2093.0, now + 0.12);
+        gain2.gain.setValueAtTime(0.045, now + 0.12);
+        gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+        note2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        note2.start(now + 0.12);
+        note2.stop(now + 0.35);
+      } catch (e) {}
+    }
+
     window.toggleSound = function () {
       soundEnabled = !soundEnabled;
       const ind = document.getElementById('soundIndicator');
@@ -1402,7 +1447,7 @@
       updateStatusUI();
       renderBothLeaderboards();
       switchTab('game');
-      beep(playMode === 'tetris' ? 840 : 760, 45);
+      playCartridgeSwitchSound();
     };
 
     // =========================================================================
@@ -2702,92 +2747,93 @@
     }
 
     // =========================================================================
-    // 10. ОТРИСОВКА ОРИГИНАЛЬНОГО GAME BOY ТЕТРИСА (КИРПИЧНОЕ ПОЛЕ В ЦВЕТНОМ РЕЖИМЕ)
+    // 10. ОТРИСОВКА ОРИГИНАЛЬНОГО GAME BOY ТЕТРИСА (БЕЗ HOLD, С КРУПНЫМ NEXT)
     // =========================================================================
     function drawDmgBlock(px, py, type, size = 7, forceColor = null) {
-      const useColor = forceColor !== null ? forceColor : shopState.colorEnabled;
-      const pal = useColor ? (TETRIS_COLOR_PALETTES[type] || null) : null;
+      const isColored = forceColor !== null ? forceColor : shopState.colorEnabled;
+      if (isColored && TETRIS_COLOR_PALETTES[type]) {
+        const pal = TETRIS_COLOR_PALETTES[type];
+        fillRectPx(px, py, size, size, 3, pal.dark);
+        if (size >= 5) {
+          fillRectPx(px + 1, py + 1, size - 2, size - 2, 2, pal.main);
+          fillRectPx(px + 1, py + 1, size - 2, 1, 1, pal.light);
+          fillRectPx(px + 1, py + 1, 1, size - 2, 1, pal.light);
+          setPx(px + Math.floor(size / 2), py + Math.floor(size / 2), 1, pal.light);
+        }
+        return;
+      }
 
-      if (size === 7) {
-        if (pal) {
-          fillRectPx(px, py, 7, 7, 3, pal.dark);
-          fillRectPx(px + 1, py + 1, 5, 5, 2, pal.main);
-          fillRectPx(px + 1, py + 1, 4, 1, 1, pal.light);
-          fillRectPx(px + 1, py + 1, 1, 4, 1, pal.light);
-          fillRectPx(px + 2, py + 2, 2, 2, 1, pal.light);
-        } else {
-          fillRectPx(px, py, 7, 7, 3);
-          if (type === 'O') {
-            fillRectPx(px + 1, py + 1, 5, 5, 1);
-            fillRectPx(px + 2, py + 2, 3, 3, 0);
-            fillRectPx(px + 3, py + 3, 1, 1, 3);
-          } else if (type === 'I') {
-            fillRectPx(px + 1, py + 1, 5, 5, 0);
-            fillRectPx(px + 2, py + 2, 3, 3, 2);
-          } else if (type === 'T') {
-            fillRectPx(px + 1, py + 1, 5, 5, 1);
-            fillRectPx(px + 2, py + 2, 3, 3, 3);
-            setPx(px + 1, py + 1, 0);
-          } else if (type === 'S' || type === 'Z') {
-            fillRectPx(px + 1, py + 1, 5, 5, 0);
-            fillRectPx(px + 2, py + 2, 3, 3, 3);
-            setPx(px + 3, py + 3, 0);
-          } else {
-            fillRectPx(px + 1, py + 1, 5, 5, 2);
-            fillRectPx(px + 2, py + 2, 3, 3, 0);
-          }
+      if (type === 'I') {
+        fillRectPx(px, py, size, size, 3);
+        if (size >= 5) {
+          fillRectPx(px + 1, py + 1, size - 2, size - 2, 1);
+          fillRectPx(px + 2, py + 2, size - 4, size - 4, 2);
+        }
+      } else if (type === 'O') {
+        fillRectPx(px, py, size, size, 3);
+        if (size >= 5) {
+          fillRectPx(px + 1, py + 1, size - 2, size - 2, 0);
+          fillRectPx(px + 2, py + 2, size - 4, size - 4, 3);
+        }
+      } else if (type === 'T') {
+        fillRectPx(px, py, size, size, 3);
+        if (size >= 5) {
+          fillRectPx(px + 1, py + 1, size - 2, size - 2, 1);
+          fillRectPx(px + 1, py + 1, size - 2, 1, 0);
+          fillRectPx(px + 1, py + 1, 1, size - 2, 0);
+        }
+      } else if (type === 'S' || type === 'Z') {
+        fillRectPx(px, py, size, size, 3);
+        if (size >= 5) {
+          fillRectPx(px + 1, py + 1, size - 2, size - 2, 2);
+          setPx(px + 2, py + 2, 0);
+          setPx(px + size - 3, py + size - 3, 0);
         }
       } else {
-        if (pal) {
-          fillRectPx(px, py, size, size, 3, pal.dark);
-          if (size >= 5) {
-            fillRectPx(px + 1, py + 1, size - 2, size - 2, 2, pal.main);
-            fillRectPx(px + 1, py + 1, size - 3, 1, 1, pal.light);
-          }
-        } else {
-          fillRectPx(px, py, size, size, 3);
-          if (size >= 5) {
-            fillRectPx(px + 1, py + 1, size - 2, size - 2, 1);
-            fillRectPx(px + 2, py + 2, size - 4, size - 4, 3);
-          }
+        fillRectPx(px, py, size, size, 3);
+        if (size >= 5) {
+          fillRectPx(px + 1, py + 1, size - 2, size - 2, 0);
+          setPx(px + Math.floor(size / 2), py + Math.floor(size / 2), 3);
         }
       }
     }
 
-    function drawDmgGhostBlock(px, py, size = 7) {
-      const col = shopState.colorEnabled ? '#fde047' : null;
-      for (let d = 0; d < size; d += 2) {
-        setPx(px + d, py, 2, col);
-        setPx(px + d, py + size - 1, 2, col);
-        setPx(px, py + d, 2, col);
-        setPx(px + size - 1, py + d, 2, col);
+    function drawDmgGhostBlock(px, py, size = 7, isColored = false) {
+      const col = isColored ? '#94a3b8' : null;
+      for (let i = 0; i < size; i += 2) {
+        setPx(px + i, py, 3, col);
+        setPx(px + i, py + size - 1, 3, col);
+        setPx(px, py + i, 3, col);
+        setPx(px + size - 1, py + i, 3, col);
       }
     }
 
     function drawMiniPieceInBox(type, boxX, boxY, boxW, boxH, forceColor = null) {
       if (!type || !TETROMINOES[type]) return;
-      const mat = TETROMINOES[type][0];
-      const cell = 7;
-      let minC = 4, maxC = 0, minR = 4, maxR = 0;
+      const mat = getPieceMatrix(type, 0);
+      let minR = 4, maxR = -1, minC = 4, maxC = -1;
       for (let r = 0; r < mat.length; r++) {
         for (let c = 0; c < mat[r].length; c++) {
           if (mat[r][c]) {
-            minC = Math.min(minC, c);
-            maxC = Math.max(maxC, c);
-            minR = Math.min(minR, r);
-            maxR = Math.max(maxR, r);
+            if (r < minR) minR = r;
+            if (r > maxR) maxR = r;
+            if (c < minC) minC = c;
+            if (c > maxC) maxC = c;
           }
         }
       }
-      const pw = (maxC - minC + 1) * cell;
-      const ph = (maxR - minR + 1) * cell;
-      const ox = boxX + Math.floor((boxW - pw) / 2);
-      const oy = boxY + Math.floor((boxH - ph) / 2);
+      const pCols = maxC - minC + 1;
+      const pRows = maxR - minR + 1;
+      const cell = 7;
+      const totalW = pCols * cell;
+      const totalH = pRows * cell;
+      const startX = boxX + Math.floor((boxW - totalW) / 2);
+      const startY = boxY + Math.floor((boxH - totalH) / 2);
 
       for (let r = minR; r <= maxR; r++) {
         for (let c = minC; c <= maxC; c++) {
           if (mat[r][c]) {
-            drawDmgBlock(ox + (c - minC) * cell, oy + (r - minR) * cell, type, cell, forceColor);
+            drawDmgBlock(startX + (c - minC) * cell, startY + (r - minR) * cell, type, cell, forceColor);
           }
         }
       }
@@ -2814,45 +2860,48 @@
         fillRectPx(boardX, boardY, boardW, boardH, 1, '#271005');
       }
 
-      const inkCol = isColored ? '#fed7aa' : null;
-      const panelTextCol = isColored ? '#fde047' : null;
+      const frameCol = isColored ? '#fed7aa' : null;
+      fillRectPx(boardX - 2, boardY - 2, boardW + 4, 2, 3, frameCol);
+      fillRectPx(boardX - 2, boardY + boardH, boardW + 4, 2, 3, frameCol);
+      fillRectPx(boardX - 2, boardY - 2, 2, boardH + 4, 3, frameCol);
+      fillRectPx(boardX + boardW, boardY - 2, 2, boardH + 4, 3, frameCol);
 
-      fillRectPx(boardX - 2, boardY - 2, boardW + 4, 2, 3, inkCol);
-      fillRectPx(boardX - 2, boardY + boardH, boardW + 4, 2, 3, inkCol);
-      fillRectPx(boardX - 2, boardY - 2, 2, boardH + 4, 3, inkCol);
-      fillRectPx(boardX + boardW, boardY - 2, 2, boardH + 4, 3, inkCol);
-
+      const flashOff = tetrisClearingRows.length > 0 && Math.floor(tetrisClearTimer / 55) % 2 === 0;
       for (let r = 0; r < TETRIS_ROWS; r++) {
         const isClearing = tetrisClearingRows.includes(r);
+        if (isClearing && flashOff) continue;
         for (let c = 0; c < TETRIS_COLS; c++) {
-          const val = tetrisBoard[r][c];
-          if (val) {
-            if (isClearing) {
-              const flash = Math.floor(tetrisClearTimer / 45) % 2 === 0;
-              if (flash) fillRectPx(boardX + c * cell, boardY + r * cell, cell, cell, 3, isColored ? '#ffffff' : null);
-            } else {
-              drawDmgBlock(boardX + c * cell, boardY + r * cell, val, cell);
-            }
+          const blockType = tetrisBoard[r][c];
+          if (blockType) {
+            drawDmgBlock(boardX + c * cell, boardY + r * cell, blockType, cell, isColored);
           }
         }
       }
 
-      if (tetrisCurrent && tetrisClearingRows.length === 0 && gameState !== 'START' && shopState.tetrisUnlocked) {
-        const ghostY = getGhostY();
+      if (tetrisCurrent && tetrisClearingRows.length === 0 && (gameState === 'PLAYING' || gameState === 'PAUSED')) {
         const mat = getPieceMatrix(tetrisCurrent.type, tetrisCurrent.rot);
+        const ghostY = getGhostY();
+
         if (ghostY > tetrisCurrent.y) {
           for (let r = 0; r < mat.length; r++) {
             for (let c = 0; c < mat[r].length; c++) {
-              if (mat[r][c] && ghostY + r >= 0) {
-                drawDmgGhostBlock(boardX + (tetrisCurrent.x + c) * cell, boardY + (ghostY + r) * cell, cell);
+              if (!mat[r][c]) continue;
+              const by = ghostY + r;
+              const bx = tetrisCurrent.x + c;
+              if (by >= 0 && by < TETRIS_ROWS && bx >= 0 && bx < TETRIS_COLS) {
+                drawDmgGhostBlock(boardX + bx * cell, boardY + by * cell, cell, isColored);
               }
             }
           }
         }
+
         for (let r = 0; r < mat.length; r++) {
           for (let c = 0; c < mat[r].length; c++) {
-            if (mat[r][c] && tetrisCurrent.y + r >= 0) {
-              drawDmgBlock(boardX + (tetrisCurrent.x + c) * cell, boardY + (tetrisCurrent.y + r) * cell, tetrisCurrent.type, cell);
+            if (!mat[r][c]) continue;
+            const by = tetrisCurrent.y + r;
+            const bx = tetrisCurrent.x + c;
+            if (by >= 0 && by < TETRIS_ROWS && bx >= 0 && bx < TETRIS_COLS) {
+              drawDmgBlock(boardX + bx * cell, boardY + by * cell, tetrisCurrent.type, cell, isColored);
             }
           }
         }
@@ -2867,35 +2916,81 @@
         fillRectPx(panelX + 2, panelY + 2, panelW - 4, panelH - 4, 1, '#271005');
       }
 
-      fillRectPx(panelX, panelY, panelW, 2, 3, inkCol);
-      fillRectPx(panelX, panelY + panelH - 2, panelW, 2, 3, inkCol);
-      fillRectPx(panelX, panelY, 2, panelH, 3, inkCol);
-      fillRectPx(panelX + panelW - 2, panelY, 2, panelH, 3, inkCol);
+      fillRectPx(panelX, panelY, panelW, 2, 3, frameCol);
+      fillRectPx(panelX, panelY + panelH - 2, panelW, 2, 3, frameCol);
+      fillRectPx(panelX, panelY, 2, panelH, 3, frameCol);
+      fillRectPx(panelX + panelW - 2, panelY, 2, panelH, 3, frameCol);
 
-      drawPixelText('SCORE', panelX + 4, 8, true, 2, panelW - 8, panelTextCol);
-      drawPixelText(String(tetrisScore).padStart(6, '0'), panelX + 4, 22, true, 2, panelW - 8, isColored ? '#ffffff' : null);
-      fillRectPx(panelX + 4, 35, panelW - 8, 2, 3, inkCol);
+      const labelCol = isColored ? '#fde047' : null;
+      const valueCol = isColored ? '#ffffff' : null;
 
-      drawPixelText('LEVEL', panelX + 4, 40, true, 2, panelW - 8, panelTextCol);
-      drawPixelText(String(tetrisLevel).padStart(2, '0'), panelX + 4, 53, true, 2, panelW - 8, isColored ? '#ffffff' : null);
-      fillRectPx(panelX + 4, 66, panelW - 8, 2, 3, inkCol);
+      drawPixelText('SCORE', panelX + 4, 8, true, 2, panelW - 8, labelCol);
+      drawPixelText(String(tetrisScore).padStart(6, '0'), panelX + 4, 22, true, 2, panelW - 8, valueCol);
+      fillRectPx(panelX + 4, 35, panelW - 8, 2, 3, frameCol);
 
-      drawPixelText('LINES', panelX + 4, 71, true, 2, panelW - 8, panelTextCol);
-      drawPixelText(String(tetrisLines).padStart(3, '0'), panelX + 4, 84, true, 2, panelW - 8, isColored ? '#ffffff' : null);
-      fillRectPx(panelX + 4, 97, panelW - 8, 2, 3, inkCol);
+      drawPixelText('LEVEL', panelX + 4, 40, true, 2, panelW - 8, labelCol);
+      drawPixelText(String(tetrisLevel).padStart(2, '0'), panelX + 4, 53, true, 2, panelW - 8, valueCol);
+      fillRectPx(panelX + 4, 66, panelW - 8, 2, 3, frameCol);
 
-      const nextType = tetrisBag[0] || null;
-      drawPixelText('NEXT', panelX + 4, 100, true, 2, panelW - 8, panelTextCol);
-      drawMiniPieceInBox(nextType, panelX + 4, 112, panelW - 8, 19);
+      drawPixelText('LINES', panelX + 4, 71, true, 2, panelW - 8, labelCol);
+      drawPixelText(String(tetrisLines).padStart(3, '0'), panelX + 4, 84, true, 2, panelW - 8, valueCol);
+      fillRectPx(panelX + 4, 97, panelW - 8, 2, 3, frameCol);
+
+      drawPixelText('NEXT', panelX + 4, 100, true, 2, panelW - 8, labelCol);
+      if (tetrisBag.length > 0) {
+        drawMiniPieceInBox(tetrisBag[0], panelX + 4, 112, panelW - 8, 19, isColored);
+      }
 
       if (!shopState.tetrisUnlocked) {
-        drawOverlayBox(['TETRIS LOCKED', '500 COINS', 'GO TO SHOP'], 0, LCD_COLS, isColored);
+        drawOverlayBox(['TETRIS LOCKED', 'BUY IN SHOP', '500 PIXEL COINS'], 0, LCD_COLS, isColored);
       } else if (gameState === 'START') {
         drawOverlayBox(['TETRIS', `SPEED: ${speedLevel}`, 'PRESS START'], 0, LCD_COLS, isColored);
       } else if (gameState === 'PAUSED') {
         drawOverlayBox(['PAUSED', 'P TO RESUME'], 0, LCD_COLS, isColored);
       } else if (gameState === 'GAMEOVER') {
-        drawOverlayBox(['GAME OVER', `SCORE: ${tetrisScore}`, 'PRESS START'], 0, LCD_COLS, isColored);
+        drawOverlayBox(['GAME OVER', `SCORE:${tetrisScore}`, 'PRESS START'], 0, LCD_COLS, isColored);
+      }
+
+      blitLcdBufferToCanvas();
+    }
+
+    function renderCartridgeSwapScreen(now) {
+      clearLcdBuffer();
+      const elapsed = Math.max(0, now - cartridgeSwapStartTime);
+      const progress = Math.min(1, elapsed / CARTRIDGE_SWAP_DURATION);
+
+      // Фаза 1: извлечение старого картриджа (белые полосы помех как при вытаскивании картриджа из Game Boy)
+      if (progress < 0.38) {
+        const slideUp = Math.floor((progress / 0.38) * 44);
+        for (let y = 10; y < LCD_ROWS - 10; y += 6) {
+          if ((y + slideUp) % 12 === 0) {
+            fillRectPx(18, Math.max(4, y - slideUp), LCD_COLS - 36, 2, 2);
+          }
+        }
+        drawOverlayBox(['EJECTING', 'CARTRIDGE...'], 0, LCD_COLS, false);
+      } else {
+        // Фаза 2: вставка нового картриджа и опускание логотипа сверху вниз как на оригинальном Game Boy
+        const bootProgress = Math.min(1, (progress - 0.38) / 0.52);
+        const title = cartridgeSwapTarget === 'tetris' ? 'TETRIS' : 'SNAKE';
+        const subTitle = cartridgeSwapTarget === 'tetris' ? 'CART-B • 1989' : 'CART-A • 1997';
+        const targetY = 44;
+        const dropY = Math.floor(8 + bootProgress * (targetY - 8));
+
+        // Пиксельный силуэт картриджа сверху
+        const cartW = 74;
+        const cartX = Math.floor((LCD_COLS - cartW) / 2);
+        fillRectPx(cartX, 4, cartW, 22, 3);
+        fillRectPx(cartX + 4, 8, cartW - 8, 12, 1);
+        fillRectPx(cartX + 2, 2, cartW - 4, 2, 2);
+        drawPixelText(cartridgeSwapTarget === 'tetris' ? 'DMG-TR' : 'DMG-SN', cartX + 6, 11, true, 1, cartW - 12);
+
+        // Опускающаяся надпись игры (фирменный boot-эффект Game Boy)
+        drawPixelText(title, 0, dropY, true, 3, LCD_COLS);
+        if (bootProgress > 0.75) {
+          drawPixelText(subTitle, 0, dropY + 26, true, 2, LCD_COLS);
+          // Маленький знак ® как на экране загрузки Game Boy
+          drawPixelText('PIXEL BOY', 0, dropY + 46, true, 2, LCD_COLS);
+        }
       }
 
       blitLcdBufferToCanvas();
