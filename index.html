@@ -217,11 +217,11 @@
           <span>Settings</span>
         </button>
 
-        <!-- Раздельный отсек баланса PIXEL COINS (Общие + Змейка + Тетрис) -->
-        <!-- Отдельный отсек баланса PIXEL COINS (крайний справа, без перехода в магазин) -->
+        <!-- Раздельный отсек баланса PIXEL COINS (Общие + Змейка + Тетрис) + финальный шаг чит-кода -->
         <div
+          id="coinBalanceBox"
           title="Total Coins | Snake Coins | Tetris Coins"
-          class="px-2.5 py-1.5 rounded-xl bg-slate-900/95 border border-[#9bc700]/45 flex items-center gap-2 shrink-0 select-none"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-900/95 border border-[#9bc700]/45 flex items-center gap-2 shrink-0 select-none cursor-pointer"
         >
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
             <rect x="5" y="1" width="6" height="1" fill="#182100"/>
@@ -1373,7 +1373,7 @@
     let arrTimer = 0;
 
     // =========================================================================
-    // 2. ЗВУК, УВЕДОМЛЕНИЯ, ВКЛАДКИ И ПРОФИЛЬ
+    // 2. ЗВУК, УВЕДОМЛЕНИЯ, ВКЛАДКИ И ЧИТ-КОД ПОСЛЕДОВАТЕЛЬНОСТИ
     // =========================================================================
     function initAudio() {
       if (!soundEnabled) return;
@@ -1563,8 +1563,32 @@
       }
     };
 
+    // Секретная комбинация: Snake -> Tetris -> Snake -> тап на coinBalanceBox
+    let cheatTapStep = 0;
+
+    function advanceCheatSequence(action) {
+      const sequence = ['snake', 'tetris', 'snake', 'coins'];
+      if (action === sequence[cheatTapStep]) {
+        cheatTapStep++;
+        if (cheatTapStep === sequence.length) {
+          cheatTapStep = 0;
+          addGameCoins('snake', 50000);
+          addGameCoins('tetris', 50000);
+          playLineClearSound(4);
+          showToast('SECRET: +50K SNAKE & +50K TETRIS!');
+        }
+      } else {
+        cheatTapStep = action === sequence[0] ? 1 : 0;
+      }
+    }
+
+    document.getElementById('coinBalanceBox')?.addEventListener('click', () => {
+      advanceCheatSequence('coins');
+    });
+
     window.setPlayMode = function (mode) {
       playMode = mode === 'tetris' ? 'tetris' : 'snake';
+      advanceCheatSequence(playMode);
       speedLocked = false;
       updateLevelButtons();
       if (playMode === 'tetris') {
