@@ -1878,6 +1878,7 @@
         return {
           id,
           secret,
+          isAdmin: Boolean(profile.isAdmin),
           name: String(profile.name || legacyName || 'Player').trim().slice(0, 16) || 'Player',
           avatar: typeof profile.avatar === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(profile.avatar) ? profile.avatar : ''
         };
@@ -1897,7 +1898,7 @@
       const fallback = document.getElementById('leaderboardProfileFallback');
       const name = document.getElementById('leaderboardProfileName');
       if (name) name.textContent = profile.name;
-      document.getElementById('adminBadge')?.classList.toggle('hidden', !sessionStorage.getItem(ADMIN_TOKEN_KEY));
+      document.getElementById('adminBadge')?.classList.toggle('hidden', !(profile.isAdmin || sessionStorage.getItem(ADMIN_TOKEN_KEY)));
       if (image && fallback) {
         if (profile.avatar) { image.src = profile.avatar; image.classList.remove('hidden'); fallback.classList.add('hidden'); }
         else { image.removeAttribute('src'); image.classList.add('hidden'); fallback.classList.remove('hidden'); }
@@ -2008,14 +2009,14 @@
       champion.innerHTML = first ? `
         <div class="rounded-3xl border border-lime-400/40 bg-gradient-to-br from-lime-400/15 to-slate-950 p-5 sm:p-7 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 shadow-[0_0_36px_rgba(155,199,0,0.12)]">
           ${avatar(first, 'w-20 h-20 sm:w-24 sm:h-24')}
-          <div class="text-center sm:text-left flex-1"><div class="font-mono-retro text-[9px] text-lime-300 mb-2">#1 ${modeLabel} CHAMPION</div><div class="text-sm sm:text-lg text-white break-all">${escapeLeaderboardText(first.name || 'Player')}${first.profileId === getPlayerProfile().id && sessionStorage.getItem(ADMIN_TOKEN_KEY) ? ' <span class="text-[7px] text-green-300 border border-green-400/50 rounded px-1.5 py-0.5 align-middle">ADMIN</span>' : ''}</div><div class="text-[8px] text-slate-400 mt-2">${leaderboardMode === 'tetris' ? `LEVEL ${first.meta}` : `SPEED ${first.meta}`}</div></div>
+          <div class="text-center sm:text-left flex-1"><div class="font-mono-retro text-[9px] text-lime-300 mb-2">#1 ${modeLabel} CHAMPION</div><div class="text-sm sm:text-lg text-white break-all">${escapeLeaderboardText(first.name || 'Player')}${first.profileId === getPlayerProfile().id && getPlayerProfile().isAdmin ? ' <span class="text-[7px] text-green-300 border border-green-400/50 rounded px-1.5 py-0.5 align-middle">ADMIN</span>' : ''}</div><div class="text-[8px] text-slate-400 mt-2">${leaderboardMode === 'tetris' ? `LEVEL ${first.meta}` : `SPEED ${first.meta}`}</div></div>
           <div class="text-center"><div class="font-mono-retro text-[7px] text-slate-400 mb-2">HIGH SCORE</div><div class="font-mono-retro text-xl sm:text-2xl text-white">${Number(first.score).toLocaleString()}</div></div>
         </div>` : `<div class="rounded-3xl border border-slate-800 bg-slate-950/70 p-8 text-center"><div class="font-mono-retro text-[9px] text-slate-300">NO SCORES YET</div><div class="text-[8px] text-slate-500 mt-3">Play ${modeLabel} to claim the top spot.</div></div>`;
       rows.innerHTML = entries.map((entry, index) => `
         <div class="flex items-center gap-3 rounded-2xl border ${index === 0 ? 'border-lime-400/40 bg-lime-400/10' : 'border-slate-800 bg-slate-950/60'} px-3 py-2.5">
           <div class="font-mono-retro text-[10px] w-8 text-center ${index === 0 ? 'text-lime-300' : 'text-slate-500'}">#${index + 1}</div>
           ${avatar(entry, 'w-10 h-10')}
-          <div class="flex-1 min-w-0"><div class="text-[9px] text-white truncate">${escapeLeaderboardText(entry.name || 'Player')}${entry.profileId === getPlayerProfile().id && sessionStorage.getItem(ADMIN_TOKEN_KEY) ? ' <span class="text-[7px] text-green-300 border border-green-400/50 rounded px-1 py-0.5">ADMIN</span>' : ''}</div><div class="text-[7px] text-slate-500 mt-1">${leaderboardMode === 'tetris' ? `LEVEL ${entry.meta}` : `SPEED ${entry.meta}`}</div></div>
+          <div class="flex-1 min-w-0"><div class="text-[9px] text-white truncate">${escapeLeaderboardText(entry.name || 'Player')}${entry.profileId === getPlayerProfile().id && getPlayerProfile().isAdmin ? ' <span class="text-[7px] text-green-300 border border-green-400/50 rounded px-1 py-0.5">ADMIN</span>' : ''}</div><div class="text-[7px] text-slate-500 mt-1">${leaderboardMode === 'tetris' ? `LEVEL ${entry.meta}` : `SPEED ${entry.meta}`}</div></div>
           <div class="font-mono-retro text-[9px] text-lime-300">${Number(entry.score).toLocaleString()}</div>
         </div>`).join('') || '<div class="text-[8px] text-slate-600 text-center py-3">No entries yet</div>';
     }
@@ -3634,6 +3635,9 @@
           if (!response.ok) throw new Error(result.error || 'Admin login failed');
           sessionStorage.setItem(ADMIN_TOKEN_KEY, result.token);
           document.getElementById('adminPasswordInput').value = '';
+          const profile = getPlayerProfile();
+          profile.isAdmin = true;
+          storePlayerProfile(profile);
           renderLeaderboardProfileSummary();
           await loadAdminUsers();
         } catch (error) { status.textContent = error.message || 'Admin login failed'; }
