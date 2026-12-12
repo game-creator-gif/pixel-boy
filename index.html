@@ -1874,7 +1874,7 @@
         const profile = JSON.parse(localStorage.getItem(PLAYER_PROFILE_KEY) || '{}');
         const legacyName = localStorage.getItem(PLAYER_NAME_KEY);
         const id = profile.id || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `pb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`);
-        const secret = profile.secret || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `pb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 20)}`);
+        const secret = profile.secret || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `pb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 28)}`);
         return {
           id,
           secret,
