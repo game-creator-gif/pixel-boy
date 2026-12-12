@@ -19,8 +19,8 @@ const adminTokens = new Map();
 function readAdminData() {
   try {
     const parsed = JSON.parse(fs.readFileSync(ADMIN_FILE, 'utf8'));
-    return { banned: Array.isArray(parsed.banned) ? parsed.banned : [], bannedNames: Array.isArray(parsed.bannedNames) ? parsed.bannedNames : [] };
-  } catch { return { banned: [], bannedNames: [] }; }
+    return { banned: Array.isArray(parsed.banned) ? parsed.banned : [], bannedNames: Array.isArray(parsed.bannedNames) ? parsed.bannedNames : [], admins: Array.isArray(parsed.admins) ? parsed.admins : [] };
+  } catch { return { banned: [], bannedNames: [], admins: [] }; }
 }
 
 function writeAdminData(data) {
@@ -38,6 +38,10 @@ function legacyUserId(name) {
   return `legacy-${crypto.createHash('sha256').update(String(name || '').trim().toLocaleLowerCase('en-US')).digest('hex').slice(0, 48)}`;
 }
 
+function isAdminProfile(profileId) {
+  return Boolean(profileId) && readAdminData().admins.includes(profileId);
+}
+
 function topPlayers(scores, mode) {
   const seen = new Set();
   return scores[mode].filter((entry) => {
@@ -46,7 +50,7 @@ function topPlayers(scores, mode) {
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).slice(0, 3);
+  }).slice(0, 3).map((entry) => ({ ...entry, admin: isAdminProfile(entry.profileId) }));
 }
 
 function hasAdminAccess(request) {
@@ -166,10 +170,14 @@ const server = http.createServer(async (request, response) => {
   if (url.pathname === '/api/admin/login') {
     if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
     try {
-      const { password } = await readBody(request);
+      const { password, profileId } = await readBody(request);
       const expectedPassword = process.env.PIXELBOY_ADMIN_PASSWORD || (fs.existsSync(ADMIN_PASSWORD_FILE) ? fs.readFileSync(ADMIN_PASSWORD_FILE, 'utf8').trim() : '');
       if (!expectedPassword) return sendJson(response, 503, { error: 'Admin password is not configured on the game server' });
       if (typeof password !== 'string' || password.length !== expectedPassword.length || !crypto.timingSafeEqual(Buffer.from(password), Buffer.from(expectedPassword))) return sendJson(response, 401, { error: 'Incorrect password' });
+      if (typeof profileId === 'string' && /^[A-Za-z0-9-]{16,64}$/.test(profileId)) {
+        const data = readAdminData();
+        if (!data.admins.includes(profileId)) { data.admins.push(profileId); writeAdminData(data); }
+      }
       const token = crypto.randomBytes(32).toString('hex');
       adminTokens.set(token, Date.now() + 8 * 60 * 60 * 1000);
       return sendJson(response, 200, { ok: true, token });
