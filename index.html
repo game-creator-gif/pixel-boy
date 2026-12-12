@@ -155,12 +155,10 @@
       <p class="text-[8px] text-slate-400 mt-2">Vote for the next game!</p>
       <div id="gamePollOptions" class="grid gap-2 mt-5">
         <button type="button" onclick="submitGamePoll('pacman')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">PAC-MAN</button>
-        <button type="button" onclick="submitGamePoll('galaxy')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">GALAXY</button>
+        <button type="button" onclick="submitGamePoll('galaga')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">GALAGA</button>
         <button type="button" onclick="submitGamePoll('pinball')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">PINBALL</button>
       </div>
       <p id="gamePollStatus" aria-live="polite" class="text-[8px] text-slate-400 mt-4">Choose one option.</p>
-      <div id="gamePollResults" class="hidden mt-3 space-y-2"></div>
-      <button type="button" onclick="closeGamePoll()" class="mt-4 w-full rounded-xl border border-slate-800 py-2.5 text-[8px] text-slate-500 hover:text-white">CLOSE</button>
     </section>
   </div>
 
@@ -421,6 +419,11 @@
       <form id="adminLoginForm" class="mt-5 space-y-3"><label for="adminPasswordInput" class="block text-[8px] text-slate-400">ADMIN PASSWORD</label><input id="adminPasswordInput" type="password" autocomplete="current-password" placeholder="Enter password" class="w-full px-3 py-3 rounded-xl bg-slate-900 border border-slate-700 text-[10px] text-white focus:outline-none focus:border-green-400" /><button class="w-full px-4 py-3 rounded-xl bg-green-400 hover:bg-green-300 text-[9px] font-bold text-slate-950">UNLOCK ADMIN PANEL</button></form>
       <p id="adminPanelStatus" class="text-[8px] text-slate-400 mt-3"></p>
       <div id="adminUserList" class="hidden mt-5 space-y-2"></div>
+      <div id="adminPollResults" class="hidden mt-6 rounded-2xl border border-green-400/20 bg-slate-900/70 p-4">
+        <div class="flex items-center justify-between gap-3"><h3 class="font-mono-retro text-[8px] text-green-300">COMMUNITY POLL RESULTS</h3><span id="adminPollTotal" class="text-[7px] text-slate-500">0 votes</span></div>
+        <div id="adminPollCounts" class="mt-3 space-y-2"></div>
+        <p class="text-[7px] text-slate-500 mt-3">Voting stays open until you decide to stop it.</p>
+      </div>
     </section>
   </div>
 
@@ -590,7 +593,7 @@
     const ADMIN_TOKEN_KEY = 'pixelboy_admin_token_v1';
     const GAME_POLL_STATE_KEY = 'pixelboy_game_poll_state_v1';
     const GAME_POLL_VOTER_KEY = 'pixelboy_game_poll_voter_v1';
-    const GAME_POLL_OPTIONS = { pacman: 'PAC-MAN', galaxy: 'GALAXY', pinball: 'PINBALL' };
+    const GAME_POLL_OPTIONS = { pacman: 'PAC-MAN', galaga: 'GALAGA', pinball: 'PINBALL' };
     const PUBLIC_API_URL = 'https://thumb-vacation-hobby-mouse.trycloudflare.com';
     const API_BASE_URL = (new URLSearchParams(window.location.search).get('api') || window.PIXEL_BOY_API_URL || (window.location.hostname === 'game-creator-gif.github.io' ? PUBLIC_API_URL : '')).replace(/\/$/, '');
 
@@ -1971,6 +1974,7 @@
       const list = document.getElementById('adminUserList');
       const login = document.getElementById('adminLoginForm');
       const status = document.getElementById('adminPanelStatus');
+      const pollResults = document.getElementById('adminPollResults');
       if (!list || !login) return;
       login.classList.add('hidden');
       list.classList.remove('hidden');
@@ -1979,12 +1983,19 @@
         const response = await fetch(`${API_BASE_URL}/api/admin/users`, { headers: adminHeaders() });
         const users = await response.json();
         if (!response.ok) throw new Error(users.error || 'Could not load players');
+        const pollResponse = await fetch(`${API_BASE_URL}/api/admin/poll`, { headers: adminHeaders() });
+        const poll = await pollResponse.json();
+        if (!pollResponse.ok) throw new Error(poll.error || 'Could not load poll results');
         status.textContent = users.length ? `${users.length} registered players` : 'No players have submitted scores yet.';
         list.innerHTML = users.map((user) => `<div class="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3"><div class="min-w-0 flex-1"><div class="text-[9px] text-white truncate">${escapeLeaderboardText(user.name)}</div><div class="text-[7px] text-slate-500 mt-1">${Number(user.score || 0).toLocaleString()} points</div></div><button type="button" onclick="setPlayerBan('${escapeLeaderboardText(user.profileId)}',${!user.banned})" class="px-3 py-2 rounded-lg text-[7px] ${user.banned ? 'bg-slate-700 text-slate-200' : 'bg-red-500/15 border border-red-400/40 text-red-300'}">${user.banned ? 'UNBAN' : 'BAN'}</button></div>`).join('');
+        document.getElementById('adminPollTotal').textContent = `${Number(poll.total || 0)} votes`;
+        document.getElementById('adminPollCounts').innerHTML = Object.entries(GAME_POLL_OPTIONS).map(([key, label]) => `<div class="flex items-center justify-between text-[8px]"><span class="text-slate-300">${label}</span><span class="text-green-300">${Number(poll.counts?.[key] || 0)}</span></div>`).join('');
+        pollResults?.classList.remove('hidden');
         renderLeaderboardProfileSummary();
       } catch (error) {
         sessionStorage.removeItem(ADMIN_TOKEN_KEY);
         login.classList.remove('hidden'); list.classList.add('hidden');
+        pollResults?.classList.add('hidden');
         status.textContent = error.message || 'Admin session expired';
         renderLeaderboardProfileSummary();
       }
@@ -3653,8 +3664,7 @@
     window.submitGamePoll = async function (option) {
       const buttons = [...(document.querySelectorAll('#gamePollOptions button'))];
       const status = document.getElementById('gamePollStatus');
-      const results = document.getElementById('gamePollResults');
-      if (!GAME_POLL_OPTIONS[option] || !status || !results) return;
+      if (!GAME_POLL_OPTIONS[option] || !status) return;
       buttons.forEach((button) => { button.disabled = true; button.classList.add('opacity-60'); });
       status.textContent = 'Saving your vote…';
       try {
@@ -3666,9 +3676,7 @@
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Could not save your vote');
         try { localStorage.setItem(GAME_POLL_STATE_KEY, 'voted'); } catch (e) {}
-        status.textContent = result.alreadyVoted ? 'You have already voted. Here are the results:' : 'Thanks for voting! Here are the results:';
-        results.innerHTML = Object.entries(GAME_POLL_OPTIONS).map(([key, label]) => `<div class="flex items-center justify-between rounded-lg bg-slate-900 px-3 py-2 text-[8px]"><span class="text-slate-300">${label}</span><span class="text-lime-300">${Number(result.counts?.[key] || 0)} votes</span></div>`).join('');
-        results.classList.remove('hidden');
+        status.textContent = result.alreadyVoted ? 'Your vote has already been counted.' : 'Thanks for voting! Your vote has been saved.';
       } catch (error) {
         status.textContent = error.message || 'Could not save your vote. Try again.';
         buttons.forEach((button) => { button.disabled = false; button.classList.remove('opacity-60'); });
