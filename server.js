@@ -102,6 +102,8 @@ const server = http.createServer(async (request, response) => {
           const matchesProfile = entry.profileId === profileId;
           const matchesLegacyEntry = !entry.profileId && previousName && entry.name === previousName;
           if (!matchesProfile && !matchesLegacyEntry) continue;
+          const changed = entry.profileId !== profileId || entry.name !== name || entry.avatar !== avatar;
+          if (!changed) continue;
           entry.profileId = profileId;
           entry.name = name;
           entry.avatar = avatar;

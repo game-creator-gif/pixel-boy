@@ -3545,7 +3545,9 @@
     });
 
     window.onload = function () {
-      storePlayerProfile(getPlayerProfile());
+      const initialProfile = getPlayerProfile();
+      storePlayerProfile(initialProfile);
+      if (initialProfile.avatar || initialProfile.name !== 'Player') syncPlayerProfile(initialProfile.name);
       document.getElementById('profileForm')?.addEventListener('submit', (event) => {
         event.preventDefault();
         const profile = getPlayerProfile();
