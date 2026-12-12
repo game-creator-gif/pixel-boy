@@ -1,0 +1,4 @@
+node_modules/
+data/leaderboards.json
+data/leaderboards.json.tmp
+work/

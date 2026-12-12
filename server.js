@@ -1,0 +1,117 @@
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const HOST = process.env.HOST || '127.0.0.1';
+const PORT = Number(process.env.PORT || 3000);
+const ROOT = __dirname;
+const DATA_DIR = path.join(ROOT, 'data');
+const DATA_FILE = path.join(DATA_DIR, 'leaderboards.json');
+const MODES = new Set(['snake', 'tetris']);
+const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || 'https://game-creator-gif.github.io').split(',').map((origin) => origin.trim()).filter(Boolean));
+const submissionTimes = new Map();
+
+function readScores() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    return { snake: Array.isArray(parsed.snake) ? parsed.snake : [], tetris: Array.isArray(parsed.tetris) ? parsed.tetris : [] };
+  } catch {
+    return { snake: [], tetris: [] };
+  }
+}
+
+function writeScores(scores) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const temporaryFile = `${DATA_FILE}.tmp`;
+  fs.writeFileSync(temporaryFile, `${JSON.stringify(scores, null, 2)}\n`, 'utf8');
+  fs.renameSync(temporaryFile, DATA_FILE);
+}
+
+function sendJson(response, status, value) {
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  response.end(JSON.stringify(value));
+}
+
+function readBody(request) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    request.on('data', (chunk) => {
+      body += chunk;
+      if (body.length > 96000) {
+        reject(new Error('Request body too large'));
+        request.destroy();
+      }
+    });
+    request.on('end', () => {
+      try { resolve(JSON.parse(body || '{}')); } catch { reject(new Error('Invalid JSON')); }
+    });
+    request.on('error', reject);
+  });
+}
+
+const server = http.createServer(async (request, response) => {
+  const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
+  const origin = request.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    response.setHeader('Access-Control-Allow-Origin', origin);
+    response.setHeader('Vary', 'Origin');
+    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+  if (request.method === 'OPTIONS') {
+    response.writeHead(204);
+    return response.end();
+  }
+
+  if (url.pathname === '/api/leaderboard') {
+    const mode = url.searchParams.get('mode');
+    if (!MODES.has(mode)) return sendJson(response, 400, { error: 'mode must be snake or tetris' });
+    const scores = readScores();
+    if (request.method === 'GET') return sendJson(response, 200, scores[mode].slice(0, 3));
+    return sendJson(response, 405, { error: 'Method not allowed' });
+  }
+
+  if (url.pathname === '/api/scores') {
+    if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
+    try {
+      const submission = await readBody(request);
+      const mode = submission.mode;
+      const score = Number(submission.score);
+      const meta = Number(submission.meta);
+      const name = String(submission.name || 'Player').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16) || 'Player';
+      const avatar = typeof submission.avatar === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(submission.avatar) && submission.avatar.length <= 48000 ? submission.avatar : '';
+      if (!MODES.has(mode) || !Number.isSafeInteger(score) || score < 1 || score > 1_000_000_000 || !Number.isSafeInteger(meta) || meta < 1 || meta > 999) {
+        return sendJson(response, 400, { error: 'Invalid score entry' });
+      }
+      const now = Date.now();
+      const recent = (submissionTimes.get(request.socket.remoteAddress) || []).filter((timestamp) => now - timestamp < 60_000);
+      if (recent.length >= 30) return sendJson(response, 429, { error: 'Too many scores; try again in a minute' });
+      recent.push(now);
+      submissionTimes.set(request.socket.remoteAddress, recent);
+      const scores = readScores();
+      scores[mode].push({ name, avatar, score, meta, date: new Date().toISOString() });
+      scores[mode].sort((a, b) => b.score - a.score || b.meta - a.meta || a.date.localeCompare(b.date));
+      scores[mode] = scores[mode].slice(0, 100);
+      writeScores(scores);
+      return sendJson(response, 201, { ok: true, leaderboard: scores[mode].slice(0, 3) });
+    } catch (error) {
+      return sendJson(response, 400, { error: error.message || 'Invalid request' });
+    }
+  }
+
+  if (request.method !== 'GET' && request.method !== 'HEAD') return sendJson(response, 405, { error: 'Method not allowed' });
+  const relativePath = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+  const filePath = path.resolve(ROOT, `.${relativePath}`);
+  if (!filePath.startsWith(`${ROOT}${path.sep}`)) return sendJson(response, 403, { error: 'Forbidden' });
+  fs.readFile(filePath, (error, content) => {
+    if (error) return sendJson(response, 404, { error: 'Not found' });
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+    response.writeHead(200, { 'Content-Type': types[path.extname(filePath)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    response.end(request.method === 'HEAD' ? undefined : content);
+  });
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`Pixel Boy server is running at http://${HOST}:${PORT}`);
+  console.log(`Leaderboard data: ${DATA_FILE}`);
+});
