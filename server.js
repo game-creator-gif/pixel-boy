@@ -19,8 +19,8 @@ const adminTokens = new Map();
 function readAdminData() {
   try {
     const parsed = JSON.parse(fs.readFileSync(ADMIN_FILE, 'utf8'));
-    return { banned: Array.isArray(parsed.banned) ? parsed.banned : [] };
-  } catch { return { banned: [] }; }
+    return { banned: Array.isArray(parsed.banned) ? parsed.banned : [], bannedNames: Array.isArray(parsed.bannedNames) ? parsed.bannedNames : [] };
+  } catch { return { banned: [], bannedNames: [] }; }
 }
 
 function writeAdminData(data) {
@@ -28,8 +28,14 @@ function writeAdminData(data) {
   fs.writeFileSync(ADMIN_FILE, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
 }
 
-function isBanned(profileId) {
-  return Boolean(profileId) && readAdminData().banned.some((entry) => entry.profileId === profileId);
+function isBanned(profileId, name = '') {
+  const data = readAdminData();
+  return (Boolean(profileId) && data.banned.some((entry) => entry.profileId === profileId))
+    || (Boolean(name) && data.bannedNames.includes(String(name).trim().toLocaleLowerCase('en-US')));
+}
+
+function legacyUserId(name) {
+  return `legacy-${crypto.createHash('sha256').update(String(name || '').trim().toLocaleLowerCase('en-US')).digest('hex').slice(0, 48)}`;
 }
 
 function hasAdminAccess(request) {
@@ -142,7 +148,7 @@ const server = http.createServer(async (request, response) => {
     const mode = url.searchParams.get('mode');
     if (!MODES.has(mode)) return sendJson(response, 400, { error: 'mode must be snake or tetris' });
     const scores = readScores();
-    if (request.method === 'GET') return sendJson(response, 200, scores[mode].filter((entry) => !isBanned(entry.profileId)).slice(0, 3));
+    if (request.method === 'GET') return sendJson(response, 200, scores[mode].filter((entry) => !isBanned(entry.profileId, entry.name)).slice(0, 3));
     return sendJson(response, 405, { error: 'Method not allowed' });
   }
 
@@ -169,7 +175,13 @@ const server = http.createServer(async (request, response) => {
     } catch {}
     const scores = readScores();
     for (const mode of MODES) for (const entry of scores[mode]) {
-      if (!entry.profileId) continue;
+      if (!entry.profileId) {
+        const legacyId = legacyUserId(entry.name);
+        const legacyUser = users.get(legacyId) || { profileId: legacyId, name: entry.name || 'Player', avatar: entry.avatar || '', banned: isBanned('', entry.name), legacy: true };
+        if (Number(entry.score) > Number(legacyUser.score || 0)) legacyUser.score = entry.score;
+        users.set(legacyId, legacyUser);
+        continue;
+      }
       const user = users.get(entry.profileId) || { profileId: entry.profileId, name: entry.name || 'Player', avatar: entry.avatar || '', banned: isBanned(entry.profileId) };
       if (Number(entry.score) > Number(user.score || 0)) user.score = entry.score;
       users.set(entry.profileId, user);
@@ -184,6 +196,15 @@ const server = http.createServer(async (request, response) => {
       const body = await readBody(request);
       const profileId = String(body.profileId || '').slice(0, 64);
       const data = readAdminData();
+      if (profileId.startsWith('legacy-')) {
+        const legacyName = [...MODES].flatMap((mode) => readScores()[mode]).find((entry) => !entry.profileId && legacyUserId(entry.name) === profileId)?.name;
+        if (!legacyName) return sendJson(response, 404, { error: 'Legacy player not found' });
+        const normalizedName = String(legacyName).trim().toLocaleLowerCase('en-US');
+        data.bannedNames = data.bannedNames.filter((name) => name !== normalizedName);
+        if (body.banned) data.bannedNames.push(normalizedName);
+        writeAdminData(data);
+        return sendJson(response, 200, { ok: true, banned: Boolean(body.banned) });
+      }
       if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return sendJson(response, 400, { error: 'Invalid profile ID' });
       data.banned = data.banned.filter((entry) => entry.profileId !== profileId);
       if (body.banned) data.banned.push({ profileId, date: new Date().toISOString() });
@@ -204,7 +225,7 @@ const server = http.createServer(async (request, response) => {
       if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return sendJson(response, 400, { error: 'Invalid profile ID' });
       if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many updates; try again in a minute' });
       const scores = readScores();
-      if (isBanned(profileId)) return sendJson(response, 403, { error: 'This player is banned' });
+      if (isBanned(profileId, name)) return sendJson(response, 403, { error: 'This player is banned' });
       if (nameTaken(scores, name, profileId)) return sendJson(response, 409, { error: 'This player name is already taken' });
       if (!validProfileSecret(profileId, secret, name, previousName, scores)) return sendJson(response, 403, { error: 'Profile verification failed; reload the game and try again' });
       saveProfileName(profileId, name, secret);
@@ -246,7 +267,7 @@ const server = http.createServer(async (request, response) => {
       if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many scores; try again in a minute' });
       const scores = readScores();
       if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return sendJson(response, 400, { error: 'Invalid profile ID' });
-      if (isBanned(profileId)) return sendJson(response, 403, { error: 'This player is banned' });
+      if (isBanned(profileId, name)) return sendJson(response, 403, { error: 'This player is banned' });
       if (nameTaken(scores, name, profileId)) return sendJson(response, 409, { error: 'This player name is already taken' });
       if (!validProfileSecret(profileId, secret, name, '', scores)) return sendJson(response, 403, { error: 'Profile verification failed; reload the game and try again' });
       saveProfileName(profileId, name, secret);
