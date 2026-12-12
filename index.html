@@ -149,6 +149,21 @@
 </head>
 <body class="h-screen h-[100dvh] flex flex-col overflow-hidden selection:bg-lime-400 selection:text-slate-950">
 
+  <div id="gamePollModal" class="hidden fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="gamePollTitle">
+    <section class="w-full max-w-md rounded-3xl border border-lime-400/40 bg-slate-950 p-5 sm:p-7 shadow-2xl shadow-lime-950/40">
+      <div class="flex items-start justify-between gap-3"><div><p class="text-[8px] tracking-[0.2em] text-lime-300">COMMUNITY POLL</p><h2 id="gamePollTitle" class="font-mono-retro text-[12px] sm:text-sm leading-relaxed text-white mt-3">Which game are you looking forward to?</h2></div><button type="button" onclick="closeGamePoll()" aria-label="Close poll" class="w-8 h-8 shrink-0 rounded-lg border border-slate-700 text-slate-400 hover:text-white hover:border-slate-500">×</button></div>
+      <p class="text-[8px] text-slate-400 mt-2">Vote for the next game!</p>
+      <div id="gamePollOptions" class="grid gap-2 mt-5">
+        <button type="button" onclick="submitGamePoll('pacman')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">PAC-MAN</button>
+        <button type="button" onclick="submitGamePoll('galaxy')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">GALAXY</button>
+        <button type="button" onclick="submitGamePoll('pinball')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">PINBALL</button>
+      </div>
+      <p id="gamePollStatus" aria-live="polite" class="text-[8px] text-slate-400 mt-4">Choose one option.</p>
+      <div id="gamePollResults" class="hidden mt-3 space-y-2"></div>
+      <button type="button" onclick="closeGamePoll()" class="mt-4 w-full rounded-xl border border-slate-800 py-2.5 text-[8px] text-slate-500 hover:text-white">CLOSE</button>
+    </section>
+  </div>
+
   <!-- Верхняя шапка сайта -->
   <header class="w-full border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md shrink-0 z-30 relative">
     <div class="w-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-3">
@@ -573,6 +588,9 @@
     const PLAYER_NAME_KEY = 'pixelboy_player_name_v1';
     const PLAYER_PROFILE_KEY = 'pixelboy_profile_v1';
     const ADMIN_TOKEN_KEY = 'pixelboy_admin_token_v1';
+    const GAME_POLL_STATE_KEY = 'pixelboy_game_poll_state_v1';
+    const GAME_POLL_VOTER_KEY = 'pixelboy_game_poll_voter_v1';
+    const GAME_POLL_OPTIONS = { pacman: 'PAC-MAN', galaxy: 'GALAXY', pinball: 'PINBALL' };
     const PUBLIC_API_URL = 'https://thumb-vacation-hobby-mouse.trycloudflare.com';
     const API_BASE_URL = (new URLSearchParams(window.location.search).get('api') || window.PIXEL_BOY_API_URL || (window.location.hostname === 'game-creator-gif.github.io' ? PUBLIC_API_URL : '')).replace(/\/$/, '');
 
@@ -3609,7 +3627,56 @@
       if (activeColorPreviewMode) renderShopColorPreviews();
     });
 
+    function initializeGamePoll() {
+      try {
+        if (localStorage.getItem(GAME_POLL_STATE_KEY)) return;
+        document.getElementById('gamePollModal')?.classList.remove('hidden');
+      } catch (e) { document.getElementById('gamePollModal')?.classList.remove('hidden'); }
+    }
+
+    window.closeGamePoll = function () {
+      try { if (!localStorage.getItem(GAME_POLL_STATE_KEY)) localStorage.setItem(GAME_POLL_STATE_KEY, 'dismissed'); } catch (e) {}
+      document.getElementById('gamePollModal')?.classList.add('hidden');
+    };
+
+    function getGamePollVoterId() {
+      try {
+        let id = localStorage.getItem(GAME_POLL_VOTER_KEY);
+        if (!id) {
+          id = window.crypto?.randomUUID ? window.crypto.randomUUID() : `poll-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 26)}`;
+          localStorage.setItem(GAME_POLL_VOTER_KEY, id);
+        }
+        return id;
+      } catch (e) { return `poll-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 26)}`; }
+    }
+
+    window.submitGamePoll = async function (option) {
+      const buttons = [...(document.querySelectorAll('#gamePollOptions button'))];
+      const status = document.getElementById('gamePollStatus');
+      const results = document.getElementById('gamePollResults');
+      if (!GAME_POLL_OPTIONS[option] || !status || !results) return;
+      buttons.forEach((button) => { button.disabled = true; button.classList.add('opacity-60'); });
+      status.textContent = 'Saving your vote…';
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/poll`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ option, voterId: getGamePollVoterId() })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not save your vote');
+        try { localStorage.setItem(GAME_POLL_STATE_KEY, 'voted'); } catch (e) {}
+        status.textContent = result.alreadyVoted ? 'You have already voted. Here are the results:' : 'Thanks for voting! Here are the results:';
+        results.innerHTML = Object.entries(GAME_POLL_OPTIONS).map(([key, label]) => `<div class="flex items-center justify-between rounded-lg bg-slate-900 px-3 py-2 text-[8px]"><span class="text-slate-300">${label}</span><span class="text-lime-300">${Number(result.counts?.[key] || 0)} votes</span></div>`).join('');
+        results.classList.remove('hidden');
+      } catch (error) {
+        status.textContent = error.message || 'Could not save your vote. Try again.';
+        buttons.forEach((button) => { button.disabled = false; button.classList.remove('opacity-60'); });
+      }
+    };
+
     window.onload = function () {
+      initializeGamePoll();
       const initialProfile = getPlayerProfile();
       storePlayerProfile(initialProfile);
       if (initialProfile.avatar || initialProfile.name !== 'Player') syncPlayerProfile(initialProfile.name).catch((error) => showToast(error.message || 'Profile sync failed'));
