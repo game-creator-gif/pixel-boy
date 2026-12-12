@@ -153,7 +153,7 @@
   <header class="w-full border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md shrink-0 z-30 relative">
     <div class="w-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-3">
       <div class="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
-        <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="toggleAdminPanel()" title="Admin panel" aria-label="Open admin panel" class="flex items-center gap-2 shrink-0 cursor-pointer bg-transparent border-0 p-0">
           <div class="w-8 h-8 rounded-lg bg-[#9bc700] flex items-center justify-center shadow-md shadow-lime-500/20 border border-[#b8eb00]/50">
             <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
               <path d="M12.2 4.2C12.2 3.5 12.8 3 13.5 3h5c.7 0 1.3.5 1.3 1.2v6.1L16 14.1l-3.8-3.8V4.2z" fill="#182100"/>
@@ -164,7 +164,7 @@
           </div>
           <span class="hidden sm:inline font-mono-retro text-[10px] sm:text-sm tracking-wider text-white">PIXEL BOY</span>
           <span class="sm:hidden font-mono-retro text-[10px] tracking-wider text-white">PB</span>
-        </div>
+        </button>
 
         <div class="hidden sm:flex items-center gap-2 flex-1 max-w-[180px] sm:max-w-[230px]">
           <div class="hidden xl:flex flex-col items-end shrink-0 leading-relaxed">
@@ -373,7 +373,7 @@
       <div class="flex items-center gap-3 mt-4 px-3 py-2.5 rounded-2xl bg-slate-950/70 border border-slate-800">
         <img id="leaderboardProfileAvatar" class="hidden w-10 h-10 rounded-xl object-cover border border-lime-400/50" alt="Your avatar" />
         <div id="leaderboardProfileFallback" class="w-10 h-10 rounded-xl bg-slate-900 border border-lime-400/40 flex items-center justify-center text-lime-300 text-sm">P</div>
-        <div class="flex-1 min-w-0"><div class="text-[7px] text-slate-500">YOUR PROFILE</div><div id="leaderboardProfileName" class="text-[9px] text-white truncate mt-1">Player</div></div>
+        <div class="flex-1 min-w-0"><div class="text-[7px] text-slate-500">YOUR PROFILE</div><div class="flex items-center gap-2 mt-1"><span id="leaderboardProfileName" class="text-[9px] text-white truncate">Player</span><span id="adminBadge" class="hidden text-[7px] text-green-300 border border-green-400/50 bg-green-400/10 rounded px-1.5 py-0.5">ADMIN</span></div></div>
         <button type="button" onclick="toggleLeaderboardProfile()" title="Edit profile" aria-label="Edit profile" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-lime-400/20 border border-slate-700 text-lime-300 flex items-center justify-center cursor-pointer">
           <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
         </button>
@@ -399,6 +399,15 @@
       <p id="leaderboardStatus" class="text-[7px] text-slate-500 mt-4">Scores are saved by the game server.</p>
     </div>
   </section>
+
+  <div id="adminPanelOverlay" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm p-3 flex items-center justify-center" onclick="if(event.target===this)toggleAdminPanel(false)">
+    <section class="w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-3xl border border-green-400/30 bg-slate-950 p-5 sm:p-7 shadow-2xl shadow-green-950/40" role="dialog" aria-modal="true" aria-labelledby="adminPanelTitle">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4"><div><h2 id="adminPanelTitle" class="font-mono-retro text-[10px] text-white">ADMIN PANEL</h2><p class="text-[8px] text-slate-500 mt-2">Manage leaderboard players</p></div><button type="button" onclick="toggleAdminPanel(false)" class="text-[8px] text-slate-400 hover:text-white">CLOSE</button></div>
+      <form id="adminLoginForm" class="mt-5 space-y-3"><label for="adminPasswordInput" class="block text-[8px] text-slate-400">ADMIN PASSWORD</label><input id="adminPasswordInput" type="password" autocomplete="current-password" placeholder="Enter password" class="w-full px-3 py-3 rounded-xl bg-slate-900 border border-slate-700 text-[10px] text-white focus:outline-none focus:border-green-400" /><button class="w-full px-4 py-3 rounded-xl bg-green-400 hover:bg-green-300 text-[9px] font-bold text-slate-950">UNLOCK ADMIN PANEL</button></form>
+      <p id="adminPanelStatus" class="text-[8px] text-slate-400 mt-3"></p>
+      <div id="adminUserList" class="hidden mt-5 space-y-2"></div>
+    </section>
+  </div>
 
   <!-- Отдельная вкладка: Магазин (Shop) -->
   <section id="shopView" class="hidden relative z-10 flex-1 min-h-0 w-full max-w-4xl mx-auto px-3 sm:px-5 py-3 flex items-center justify-center overflow-y-auto">
@@ -563,6 +572,7 @@
     const SHOP_STATE_KEY = 'pixelboy_shop_state_v6';
     const PLAYER_NAME_KEY = 'pixelboy_player_name_v1';
     const PLAYER_PROFILE_KEY = 'pixelboy_profile_v1';
+    const ADMIN_TOKEN_KEY = 'pixelboy_admin_token_v1';
     const PUBLIC_API_URL = 'https://thumb-vacation-hobby-mouse.trycloudflare.com';
     const API_BASE_URL = (new URLSearchParams(window.location.search).get('api') || window.PIXEL_BOY_API_URL || (window.location.hostname === 'game-creator-gif.github.io' ? PUBLIC_API_URL : '')).replace(/\/$/, '');
 
@@ -1839,11 +1849,11 @@
       fetch(`${API_BASE_URL}/api/scores`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, score: newScore, meta: metaVal || 1, name: playerName, avatar: profile.avatar || '', profileId: profile.id })
+        body: JSON.stringify({ mode, score: newScore, meta: metaVal || 1, name: playerName, avatar: profile.avatar || '', profileId: profile.id, secret: profile.secret })
       }).then((response) => {
         if (!response.ok) throw new Error('Score could not be saved');
         return refreshServerLeaderboards();
-      }).catch(() => showToast('Server offline: score saved on this device'));
+      }).catch((error) => showToast(error.message === 'This player is banned' ? 'This account is banned' : error.message === 'This player name is already taken' ? 'That player name is already taken' : 'Server offline: score saved on this device'));
     }
 
     async function refreshServerLeaderboards() {
@@ -1864,8 +1874,10 @@
         const profile = JSON.parse(localStorage.getItem(PLAYER_PROFILE_KEY) || '{}');
         const legacyName = localStorage.getItem(PLAYER_NAME_KEY);
         const id = profile.id || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `pb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`);
+        const secret = profile.secret || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `pb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 20)}`);
         return {
           id,
+          secret,
           name: String(profile.name || legacyName || 'Player').trim().slice(0, 16) || 'Player',
           avatar: typeof profile.avatar === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(profile.avatar) ? profile.avatar : ''
         };
@@ -1885,6 +1897,7 @@
       const fallback = document.getElementById('leaderboardProfileFallback');
       const name = document.getElementById('leaderboardProfileName');
       if (name) name.textContent = profile.name;
+      document.getElementById('adminBadge')?.classList.toggle('hidden', !sessionStorage.getItem(ADMIN_TOKEN_KEY));
       if (image && fallback) {
         if (profile.avatar) { image.src = profile.avatar; image.classList.remove('hidden'); fallback.classList.add('hidden'); }
         else { image.removeAttribute('src'); image.classList.add('hidden'); fallback.classList.remove('hidden'); }
@@ -1911,17 +1924,64 @@
       }
     }
 
-    function syncPlayerProfile(previousName) {
+    async function syncPlayerProfile(previousName) {
       const profile = getPlayerProfile();
-      fetch(`${API_BASE_URL}/api/profile`, {
+      const response = await fetch(`${API_BASE_URL}/api/profile`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profileId: profile.id, previousName, name: profile.name, avatar: profile.avatar || '' })
-      }).then((response) => {
-        if (!response.ok) throw new Error('Profile could not be synced');
-        return refreshServerLeaderboards();
-      }).catch(() => showToast('Profile saved on this device; server offline'));
+        body: JSON.stringify({ profileId: profile.id, secret: profile.secret, previousName, name: profile.name, avatar: profile.avatar || '' })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Profile could not be synced');
+      await refreshServerLeaderboards();
+      return result;
     }
+
+    function adminHeaders() { return { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem(ADMIN_TOKEN_KEY) || ''}` }; }
+
+    window.toggleAdminPanel = function (forceOpen) {
+      const panel = document.getElementById('adminPanelOverlay');
+      if (!panel) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen && sessionStorage.getItem(ADMIN_TOKEN_KEY)) loadAdminUsers();
+      else if (shouldOpen) setTimeout(() => document.getElementById('adminPasswordInput')?.focus(), 0);
+    };
+
+    async function loadAdminUsers() {
+      const list = document.getElementById('adminUserList');
+      const login = document.getElementById('adminLoginForm');
+      const status = document.getElementById('adminPanelStatus');
+      if (!list || !login) return;
+      login.classList.add('hidden');
+      list.classList.remove('hidden');
+      status.textContent = 'Loading players…';
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/admin/users`, { headers: adminHeaders() });
+        const users = await response.json();
+        if (!response.ok) throw new Error(users.error || 'Could not load players');
+        status.textContent = users.length ? `${users.length} registered players` : 'No players have submitted scores yet.';
+        list.innerHTML = users.map((user) => `<div class="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3"><div class="min-w-0 flex-1"><div class="text-[9px] text-white truncate">${escapeLeaderboardText(user.name)}</div><div class="text-[7px] text-slate-500 mt-1">${Number(user.score || 0).toLocaleString()} points</div></div><button type="button" onclick="setPlayerBan('${escapeLeaderboardText(user.profileId)}',${!user.banned})" class="px-3 py-2 rounded-lg text-[7px] ${user.banned ? 'bg-slate-700 text-slate-200' : 'bg-red-500/15 border border-red-400/40 text-red-300'}">${user.banned ? 'UNBAN' : 'BAN'}</button></div>`).join('');
+        renderLeaderboardProfileSummary();
+      } catch (error) {
+        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+        login.classList.remove('hidden'); list.classList.add('hidden');
+        status.textContent = error.message || 'Admin session expired';
+        renderLeaderboardProfileSummary();
+      }
+    }
+
+    window.setPlayerBan = async function (profileId, banned) {
+      const status = document.getElementById('adminPanelStatus');
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/admin/ban`, { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ profileId, banned }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not update ban');
+        status.textContent = banned ? 'Player banned.' : 'Player unbanned.';
+        await loadAdminUsers();
+        await refreshServerLeaderboards();
+      } catch (error) { status.textContent = error.message || 'Could not update ban'; }
+    };
 
     function selectLeaderboardMode(mode) {
       leaderboardMode = mode === 'tetris' ? 'tetris' : 'snake';
@@ -1948,14 +2008,14 @@
       champion.innerHTML = first ? `
         <div class="rounded-3xl border border-lime-400/40 bg-gradient-to-br from-lime-400/15 to-slate-950 p-5 sm:p-7 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 shadow-[0_0_36px_rgba(155,199,0,0.12)]">
           ${avatar(first, 'w-20 h-20 sm:w-24 sm:h-24')}
-          <div class="text-center sm:text-left flex-1"><div class="font-mono-retro text-[9px] text-lime-300 mb-2">#1 ${modeLabel} CHAMPION</div><div class="text-sm sm:text-lg text-white break-all">${escapeLeaderboardText(first.name || 'Player')}</div><div class="text-[8px] text-slate-400 mt-2">${leaderboardMode === 'tetris' ? `LEVEL ${first.meta}` : `SPEED ${first.meta}`}</div></div>
+          <div class="text-center sm:text-left flex-1"><div class="font-mono-retro text-[9px] text-lime-300 mb-2">#1 ${modeLabel} CHAMPION</div><div class="text-sm sm:text-lg text-white break-all">${escapeLeaderboardText(first.name || 'Player')}${first.profileId === getPlayerProfile().id && sessionStorage.getItem(ADMIN_TOKEN_KEY) ? ' <span class="text-[7px] text-green-300 border border-green-400/50 rounded px-1.5 py-0.5 align-middle">ADMIN</span>' : ''}</div><div class="text-[8px] text-slate-400 mt-2">${leaderboardMode === 'tetris' ? `LEVEL ${first.meta}` : `SPEED ${first.meta}`}</div></div>
           <div class="text-center"><div class="font-mono-retro text-[7px] text-slate-400 mb-2">HIGH SCORE</div><div class="font-mono-retro text-xl sm:text-2xl text-white">${Number(first.score).toLocaleString()}</div></div>
         </div>` : `<div class="rounded-3xl border border-slate-800 bg-slate-950/70 p-8 text-center"><div class="font-mono-retro text-[9px] text-slate-300">NO SCORES YET</div><div class="text-[8px] text-slate-500 mt-3">Play ${modeLabel} to claim the top spot.</div></div>`;
       rows.innerHTML = entries.map((entry, index) => `
         <div class="flex items-center gap-3 rounded-2xl border ${index === 0 ? 'border-lime-400/40 bg-lime-400/10' : 'border-slate-800 bg-slate-950/60'} px-3 py-2.5">
           <div class="font-mono-retro text-[10px] w-8 text-center ${index === 0 ? 'text-lime-300' : 'text-slate-500'}">#${index + 1}</div>
           ${avatar(entry, 'w-10 h-10')}
-          <div class="flex-1 min-w-0"><div class="text-[9px] text-white truncate">${escapeLeaderboardText(entry.name || 'Player')}</div><div class="text-[7px] text-slate-500 mt-1">${leaderboardMode === 'tetris' ? `LEVEL ${entry.meta}` : `SPEED ${entry.meta}`}</div></div>
+          <div class="flex-1 min-w-0"><div class="text-[9px] text-white truncate">${escapeLeaderboardText(entry.name || 'Player')}${entry.profileId === getPlayerProfile().id && sessionStorage.getItem(ADMIN_TOKEN_KEY) ? ' <span class="text-[7px] text-green-300 border border-green-400/50 rounded px-1 py-0.5">ADMIN</span>' : ''}</div><div class="text-[7px] text-slate-500 mt-1">${leaderboardMode === 'tetris' ? `LEVEL ${entry.meta}` : `SPEED ${entry.meta}`}</div></div>
           <div class="font-mono-retro text-[9px] text-lime-300">${Number(entry.score).toLocaleString()}</div>
         </div>`).join('') || '<div class="text-[8px] text-slate-600 text-center py-3">No entries yet</div>';
     }
@@ -3547,16 +3607,33 @@
     window.onload = function () {
       const initialProfile = getPlayerProfile();
       storePlayerProfile(initialProfile);
-      if (initialProfile.avatar || initialProfile.name !== 'Player') syncPlayerProfile(initialProfile.name);
+      if (initialProfile.avatar || initialProfile.name !== 'Player') syncPlayerProfile(initialProfile.name).catch((error) => showToast(error.message || 'Profile sync failed'));
       document.getElementById('profileForm')?.addEventListener('submit', (event) => {
         event.preventDefault();
-        const profile = getPlayerProfile();
-        const previousName = profile.name;
-        profile.name = (document.getElementById('profileNameInput')?.value || '').trim().slice(0, 16) || 'Player';
+        const oldProfile = getPlayerProfile();
+        const profile = { ...oldProfile, name: (document.getElementById('profileNameInput')?.value || '').trim().slice(0, 16) || 'Player' };
         storePlayerProfile(profile);
-        syncPlayerProfile(previousName);
-        window.toggleLeaderboardProfile(false);
-        showToast('Profile saved');
+        syncPlayerProfile(oldProfile.name).then(() => {
+          window.toggleLeaderboardProfile(false);
+          showToast('Profile saved');
+        }).catch((error) => {
+          storePlayerProfile(oldProfile);
+          showToast(error.message === 'This player name is already taken' ? 'That player name is already taken' : error.message || 'Could not save profile');
+        });
+      });
+      document.getElementById('adminLoginForm')?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const status = document.getElementById('adminPanelStatus');
+        status.textContent = 'Checking password…';
+        try {
+          const response = await fetch(`${API_BASE_URL}/api/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('adminPasswordInput')?.value || '' }) });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Admin login failed');
+          sessionStorage.setItem(ADMIN_TOKEN_KEY, result.token);
+          document.getElementById('adminPasswordInput').value = '';
+          renderLeaderboardProfileSummary();
+          await loadAdminUsers();
+        } catch (error) { status.textContent = error.message || 'Admin login failed'; }
       });
       document.getElementById('profileAvatarFile')?.addEventListener('change', (event) => {
         const file = event.target.files?.[0];
@@ -3579,7 +3656,7 @@
             const previousName = profile.name;
             profile.avatar = canvas.toDataURL('image/jpeg', 0.82);
             storePlayerProfile(profile);
-            syncPlayerProfile(previousName);
+            syncPlayerProfile(previousName).catch((error) => showToast(error.message || 'Avatar could not be synced'));
             loadProfileForm();
             showToast('Avatar saved');
           };
