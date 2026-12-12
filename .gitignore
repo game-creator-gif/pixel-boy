@@ -1,4 +1,7 @@
 node_modules/
 data/leaderboards.json
 data/leaderboards.json.tmp
+data/admin-password.txt
+data/admin.json
+data/profiles.json
 work/
