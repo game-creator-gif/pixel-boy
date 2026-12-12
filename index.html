@@ -3139,7 +3139,7 @@
       if (gameState === 'START') {
         drawOverlayBox(['PIXEL BOY', `SPEED: ${speedLevel}`, 'PRESS START'], 0, LCD_COLS, shopState.snakeColorEnabled);
       } else if (gameState === 'PAUSED') {
-        drawOverlayBox(['PAUSED', 'SPACE TO RESUME'], 0, LCD_COLS, shopState.snakeColorEnabled);
+        drawOverlayBox(['PAUSED', 'ENTER TO RESUME'], 0, LCD_COLS, shopState.snakeColorEnabled);
       } else if (gameState === 'GAMEOVER') {
         drawOverlayBox(['GAME OVER', `SCORE: ${snakeScore}`, 'PRESS START'], 0, LCD_COLS, shopState.snakeColorEnabled);
       }
@@ -3347,7 +3347,7 @@
       } else if (gameState === 'START') {
         drawOverlayBox(['TETRIS', `SPEED: ${speedLevel}`, 'PRESS START'], 0, LCD_COLS, isColored);
       } else if (gameState === 'PAUSED') {
-        drawOverlayBox(['PAUSED', 'P TO RESUME'], 0, LCD_COLS, isColored);
+        drawOverlayBox(['PAUSED', 'ENTER TO RESUME'], 0, LCD_COLS, isColored);
       } else if (gameState === 'GAMEOVER') {
         drawOverlayBox(['GAME OVER', `SCORE:${tetrisScore}`, 'PRESS START'], 0, LCD_COLS, isColored);
       }
@@ -3400,15 +3400,26 @@
         return;
       }
 
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-        e.preventDefault();
-      }
+      if (e.target instanceof HTMLElement && (e.target.matches('input, textarea, select') || e.target.isContentEditable)) return;
 
-      if (e.code === 'KeyP') {
-        if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+      if (e.code === 'Enter') {
+        const gameView = document.getElementById('gameView');
+        const activeElement = document.activeElement;
+        if (gameView?.classList.contains('hidden') || (activeElement && activeElement !== document.body && activeElement !== document.documentElement && activeElement !== canvas)) return;
+        e.preventDefault();
+        if (e.repeat) return;
+        if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
+          switchTab('shop');
+        } else if (gameState === 'START' || gameState === 'GAMEOVER') {
+          startGame();
+        } else if (gameState === 'PLAYING' || gameState === 'PAUSED') {
           togglePause();
         }
         return;
+      }
+
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
       }
 
       if (e.key >= '1' && e.key <= '9') {
@@ -3418,7 +3429,7 @@
 
       if (playMode === 'tetris') {
         if (!shopState.tetrisUnlocked) {
-          if (e.code === 'Space' || e.code === 'Enter') {
+          if (e.code === 'Space') {
             switchTab('shop');
           }
           return;
@@ -3426,7 +3437,6 @@
         if (gameState === 'START' || gameState === 'GAMEOVER') {
           if (
             e.code === 'Space' ||
-            e.code === 'Enter' ||
             e.code.startsWith('Arrow') ||
             ['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)
           ) {
@@ -3472,11 +3482,7 @@
         } else if (e.code === 'Space') {
           if (gameState === 'START' || gameState === 'GAMEOVER') {
             startGame();
-          } else {
-            togglePause();
           }
-        } else if (e.code === 'Enter') {
-          if (gameState !== 'PLAYING') startGame();
         }
       }
     });
@@ -3498,8 +3504,6 @@
       }
       if (gameState === 'START' || gameState === 'GAMEOVER') {
         startGame();
-      } else if (gameState === 'PAUSED') {
-        togglePause();
       } else if (playMode === 'tetris' && gameState === 'PLAYING') {
         rotateTetris(1);
       }
@@ -3526,7 +3530,6 @@
           return;
         }
         if (gameState === 'START' || gameState === 'GAMEOVER') startGame();
-        else if (gameState === 'PAUSED') togglePause();
         else if (playMode === 'tetris' && gameState === 'PLAYING') rotateTetris(1);
         return;
       }
