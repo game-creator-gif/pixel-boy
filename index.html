@@ -225,14 +225,6 @@
           <span class="hidden sm:inline">Settings</span><span class="sm:hidden">Set</span>
         </button>
 
-        <button
-          id="tabProfileBtn"
-          type="button"
-          onclick="switchTab('profile', true)"
-          title="Player profile"
-          class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[7px] text-slate-200 transition overflow-hidden flex items-center justify-center cursor-pointer"
-        ><img id="headerAvatar" class="hidden w-full h-full object-cover" alt="Profile avatar" /><span id="headerAvatarFallback">P</span></button>
-
         <!-- Раздельный отсек баланса PIXEL COINS (Общие + Змейка + Тетрис) + финальный шаг чит-кода -->
         <div
           id="coinBalanceBox"
@@ -378,28 +370,33 @@
           <button type="button" onclick="switchTab('game')" class="px-3 py-2 rounded-xl bg-slate-800 text-[8px] text-slate-200 cursor-pointer">BACK</button>
         </div>
       </div>
+      <div class="flex items-center gap-3 mt-4 px-3 py-2.5 rounded-2xl bg-slate-950/70 border border-slate-800">
+        <img id="leaderboardProfileAvatar" class="hidden w-10 h-10 rounded-xl object-cover border border-lime-400/50" alt="Your avatar" />
+        <div id="leaderboardProfileFallback" class="w-10 h-10 rounded-xl bg-slate-900 border border-lime-400/40 flex items-center justify-center text-lime-300 text-sm">P</div>
+        <div class="flex-1 min-w-0"><div class="text-[7px] text-slate-500">YOUR PROFILE</div><div id="leaderboardProfileName" class="text-[9px] text-white truncate mt-1">Player</div></div>
+        <button type="button" onclick="toggleLeaderboardProfile()" title="Edit profile" aria-label="Edit profile" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-lime-400/20 border border-slate-700 text-lime-300 flex items-center justify-center cursor-pointer">
+          <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+        </button>
+      </div>
+      <div id="leaderboardProfilePanel" class="hidden my-4 p-4 sm:p-5 rounded-2xl bg-slate-950/75 border border-lime-400/30">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3"><h3 class="font-mono-retro text-[9px] text-white">EDIT PROFILE</h3><button type="button" onclick="toggleLeaderboardProfile(false)" class="text-[8px] text-slate-400 hover:text-white cursor-pointer">CLOSE</button></div>
+        <div class="flex flex-col items-center gap-3 py-4">
+          <img id="profileAvatarPreview" class="hidden w-20 h-20 rounded-2xl object-cover border-2 border-lime-400/70" alt="Avatar preview" />
+          <div id="profileAvatarFallback" class="w-20 h-20 rounded-2xl bg-slate-900 border-2 border-lime-400/50 flex items-center justify-center text-2xl text-lime-300">P</div>
+          <label for="profileAvatarFile" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[8px] text-lime-300 cursor-pointer">CHOOSE AVATAR</label>
+          <input id="profileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+        </div>
+        <form id="profileForm" class="space-y-3">
+          <label for="profileNameInput" class="block text-[8px] text-slate-400">PLAYER NAME</label>
+          <input id="profileNameInput" maxlength="16" autocomplete="nickname" placeholder="Enter your name" class="w-full px-3 py-3 rounded-xl bg-slate-900 border border-slate-700 text-[10px] text-white placeholder-slate-600 focus:outline-none focus:border-lime-400" />
+          <button type="submit" class="w-full px-4 py-3 rounded-xl bg-[#9bc700] hover:bg-[#aee000] text-[9px] text-[#182100] cursor-pointer">SAVE PROFILE</button>
+        </form>
+        <p class="text-[7px] text-slate-500 mt-3 text-center">Your name and avatar appear next to your leaderboard scores.</p>
+      </div>
       <div id="leaderboardChampion" class="my-5"></div>
       <h3 class="font-mono-retro text-[9px] text-lime-300 mb-3">TOP SCORES</h3>
       <div id="leaderboardRows" class="space-y-2"></div>
       <p id="leaderboardStatus" class="text-[7px] text-slate-500 mt-4">Scores are saved by the game server.</p>
-    </div>
-  </section>
-
-  <section id="profileView" class="hidden relative z-10 flex-1 min-h-0 w-full max-w-xl mx-auto px-3 sm:px-5 py-4 flex items-center justify-center overflow-y-auto">
-    <div class="lcd-bezel w-full p-5 sm:p-7 rounded-3xl border border-slate-700/80">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-4"><h2 class="font-mono-retro text-xs text-white">PLAYER PROFILE</h2><button type="button" onclick="switchTab('game')" class="px-3 py-2 rounded-xl bg-slate-800 text-[8px] text-slate-200 cursor-pointer">BACK</button></div>
-      <div class="flex flex-col items-center gap-4 py-6">
-        <img id="profileAvatarPreview" class="hidden w-28 h-28 rounded-2xl object-cover border-2 border-lime-400/70" alt="Avatar preview" />
-        <div id="profileAvatarFallback" class="w-28 h-28 rounded-2xl bg-slate-900 border-2 border-lime-400/50 flex items-center justify-center text-3xl text-lime-300">P</div>
-        <label for="profileAvatarFile" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-[8px] text-lime-300 cursor-pointer">CHOOSE AVATAR</label>
-        <input id="profileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
-      </div>
-      <form id="profileForm" class="space-y-3">
-        <label for="profileNameInput" class="block text-[8px] text-slate-400">PLAYER NAME</label>
-        <input id="profileNameInput" maxlength="16" autocomplete="nickname" placeholder="Enter your name" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-[10px] text-white placeholder-slate-600 focus:outline-none focus:border-lime-400" />
-        <button type="submit" class="w-full px-4 py-3 rounded-xl bg-[#9bc700] hover:bg-[#aee000] text-[9px] text-[#182100] cursor-pointer">SAVE PROFILE</button>
-      </form>
-      <p class="text-[7px] text-slate-500 mt-4 text-center">Your name and avatar appear next to your leaderboard scores.</p>
     </div>
   </section>
 
@@ -1547,13 +1544,11 @@
       const shopView = document.getElementById('shopView');
       const settingsView = document.getElementById('settingsView');
       const leaderboardView = document.getElementById('leaderboardView');
-      const profileView = document.getElementById('profileView');
       const tabShopBtn = document.getElementById('tabShopBtn');
       const tabSettingsBtn = document.getElementById('tabSettingsBtn');
       const tabSnakeBtn = document.getElementById('tabSnakeBtn');
       const tabTetrisBtn = document.getElementById('tabTetrisBtn');
       const tabLeaderboardBtn = document.getElementById('tabLeaderboardBtn');
-      const tabProfileBtn = document.getElementById('tabProfileBtn');
 
       const activeBtnClass = 'px-2.5 py-2 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-[9px] sm:text-[10px] transition flex items-center gap-1.5 cursor-pointer';
       const inactiveBtnClass = 'px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[9px] sm:text-[10px] text-slate-200 transition flex items-center gap-1.5 cursor-pointer';
@@ -1561,12 +1556,9 @@
       const inactiveSettingsClass = 'px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[9px] sm:text-[10px] text-sky-300 transition flex items-center gap-1.5 cursor-pointer';
       const inactiveLeaderboardClass = 'px-2 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[8px] sm:text-[9px] text-lime-300 transition cursor-pointer';
       const activeLeaderboardClass = 'px-2 py-2 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-[8px] sm:text-[9px] transition cursor-pointer';
-      const inactiveProfileClass = 'w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[7px] text-slate-200 transition overflow-hidden flex items-center justify-center cursor-pointer';
-      const activeProfileClass = 'w-9 h-9 rounded-xl bg-[#9bc700] border border-[#c8ff00] text-[7px] text-[#182100] transition overflow-hidden flex items-center justify-center cursor-pointer';
 
-      [leaderboardView, profileView].forEach((view) => view?.classList.add('hidden'));
+      leaderboardView?.classList.add('hidden');
       if (tabLeaderboardBtn) tabLeaderboardBtn.className = inactiveLeaderboardClass;
-      if (tabProfileBtn) tabProfileBtn.className = inactiveProfileClass;
 
       if (tabName === 'shop') {
         if (gameState === 'PLAYING') {
@@ -1576,7 +1568,6 @@
         if (gameView) gameView.classList.add('hidden');
         if (settingsView) settingsView.classList.add('hidden');
         if (leaderboardView) leaderboardView.classList.add('hidden');
-        if (profileView) profileView.classList.add('hidden');
         if (shopView) shopView.classList.remove('hidden');
         if (tabShopBtn) tabShopBtn.className = activeBtnClass;
         if (tabSettingsBtn) tabSettingsBtn.className = inactiveSettingsClass;
@@ -1597,7 +1588,6 @@
         if (shopView) shopView.classList.add('hidden');
         if (settingsView) settingsView.classList.remove('hidden');
         if (leaderboardView) leaderboardView.classList.add('hidden');
-        if (profileView) profileView.classList.add('hidden');
         if (tabShopBtn) tabShopBtn.className = inactiveShopClass;
         if (tabSettingsBtn) tabSettingsBtn.className = activeBtnClass;
         if (tabSnakeBtn) tabSnakeBtn.className = inactiveBtnClass;
@@ -1605,7 +1595,7 @@
         updateSettingsUI();
       } else if (tabName === 'leaderboard') {
         if (gameState === 'PLAYING') { gameState = 'PAUSED'; updateStatusUI(); }
-        [gameView, shopView, settingsView, profileView].forEach((view) => view?.classList.add('hidden'));
+        [gameView, shopView, settingsView].forEach((view) => view?.classList.add('hidden'));
         leaderboardView?.classList.remove('hidden');
         if (tabShopBtn) tabShopBtn.className = inactiveShopClass;
         if (tabSettingsBtn) tabSettingsBtn.className = inactiveSettingsClass;
@@ -1613,16 +1603,6 @@
         if (tabTetrisBtn) tabTetrisBtn.className = inactiveBtnClass;
         if (tabLeaderboardBtn) tabLeaderboardBtn.className = activeLeaderboardClass;
         renderLeaderboardPage();
-      } else if (tabName === 'profile') {
-        if (gameState === 'PLAYING') { gameState = 'PAUSED'; updateStatusUI(); }
-        [gameView, shopView, settingsView, leaderboardView].forEach((view) => view?.classList.add('hidden'));
-        profileView?.classList.remove('hidden');
-        if (tabShopBtn) tabShopBtn.className = inactiveShopClass;
-        if (tabSettingsBtn) tabSettingsBtn.className = inactiveSettingsClass;
-        if (tabSnakeBtn) tabSnakeBtn.className = inactiveBtnClass;
-        if (tabTetrisBtn) tabTetrisBtn.className = inactiveBtnClass;
-        if (tabProfileBtn) tabProfileBtn.className = activeProfileClass;
-        loadProfileForm();
       } else {
         if (isPreviewListening) {
           isPreviewListening = false;
@@ -1631,14 +1611,12 @@
         if (shopView) shopView.classList.add('hidden');
         if (settingsView) settingsView.classList.add('hidden');
         if (leaderboardView) leaderboardView.classList.add('hidden');
-        if (profileView) profileView.classList.add('hidden');
         if (gameView) gameView.classList.remove('hidden');
         if (tabShopBtn) tabShopBtn.className = inactiveShopClass;
         if (tabSettingsBtn) tabSettingsBtn.className = inactiveSettingsClass;
         if (tabSnakeBtn) tabSnakeBtn.className = playMode === 'snake' ? activeBtnClass : inactiveBtnClass;
         if (tabTetrisBtn) tabTetrisBtn.className = playMode === 'tetris' ? activeBtnClass : inactiveBtnClass;
         if (tabLeaderboardBtn) tabLeaderboardBtn.className = inactiveLeaderboardClass;
-        if (tabProfileBtn) tabProfileBtn.className = inactiveProfileClass;
         drawFrame();
       }
     };
@@ -1897,13 +1875,27 @@
         localStorage.setItem(PLAYER_PROFILE_KEY, JSON.stringify(profile));
         localStorage.setItem(PLAYER_NAME_KEY, profile.name);
       } catch (e) { showToast('Could not save profile on this device'); }
-      const image = document.getElementById('headerAvatar');
-      const fallback = document.getElementById('headerAvatarFallback');
+      renderLeaderboardProfileSummary(profile);
+    }
+
+    function renderLeaderboardProfileSummary(profile = getPlayerProfile()) {
+      const image = document.getElementById('leaderboardProfileAvatar');
+      const fallback = document.getElementById('leaderboardProfileFallback');
+      const name = document.getElementById('leaderboardProfileName');
+      if (name) name.textContent = profile.name;
       if (image && fallback) {
         if (profile.avatar) { image.src = profile.avatar; image.classList.remove('hidden'); fallback.classList.add('hidden'); }
         else { image.removeAttribute('src'); image.classList.add('hidden'); fallback.classList.remove('hidden'); }
       }
     }
+
+    window.toggleLeaderboardProfile = function (forceOpen) {
+      const panel = document.getElementById('leaderboardProfilePanel');
+      if (!panel) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) loadProfileForm();
+    };
 
     function loadProfileForm() {
       const profile = getPlayerProfile();
@@ -1930,6 +1922,7 @@
       const champion = document.getElementById('leaderboardChampion');
       const rows = document.getElementById('leaderboardRows');
       if (!champion || !rows) return;
+      renderLeaderboardProfileSummary();
       const entries = leaderboardMode === 'tetris' ? tetrisTopScores : snakeTopScores;
       const first = entries[0];
       const modeLabel = leaderboardMode === 'tetris' ? 'TETRIS' : 'SNAKE';
@@ -3542,6 +3535,7 @@
         const profile = getPlayerProfile();
         profile.name = (document.getElementById('profileNameInput')?.value || '').trim().slice(0, 16) || 'Player';
         storePlayerProfile(profile);
+        window.toggleLeaderboardProfile(false);
         showToast('Profile saved');
       });
       document.getElementById('profileAvatarFile')?.addEventListener('change', (event) => {
