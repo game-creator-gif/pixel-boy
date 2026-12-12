@@ -1,15 +1,74 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const HOST = process.env.HOST || '127.0.0.1';
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'leaderboards.json');
+const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
+const ADMIN_PASSWORD_FILE = path.join(DATA_DIR, 'admin-password.txt');
+const PROFILES_FILE = path.join(DATA_DIR, 'profiles.json');
 const MODES = new Set(['snake', 'tetris']);
 const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || 'https://game-creator-gif.github.io').split(',').map((origin) => origin.trim()).filter(Boolean));
 const submissionTimes = new Map();
+const adminTokens = new Map();
+
+function readAdminData() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(ADMIN_FILE, 'utf8'));
+    return { banned: Array.isArray(parsed.banned) ? parsed.banned : [] };
+  } catch { return { banned: [] }; }
+}
+
+function writeAdminData(data) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(ADMIN_FILE, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+}
+
+function isBanned(profileId) {
+  return Boolean(profileId) && readAdminData().banned.some((entry) => entry.profileId === profileId);
+}
+
+function hasAdminAccess(request) {
+  const token = String(request.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const expires = adminTokens.get(token);
+  if (!expires || expires < Date.now()) { adminTokens.delete(token); return false; }
+  return true;
+}
+
+function nameTaken(scores, name, profileId) {
+  const normalized = name.toLocaleLowerCase('en-US');
+  let profiles = {};
+  try { profiles = JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8')); } catch {}
+  if (Object.entries(profiles).some(([id, profile]) => id !== profileId && String(profile.name || '').toLocaleLowerCase('en-US') === normalized)) return true;
+  return [...MODES].some((mode) => scores[mode].some((entry) => entry.profileId !== profileId && String(entry.name || '').toLocaleLowerCase('en-US') === normalized));
+}
+
+function saveProfileName(profileId, name, secret) {
+  let profiles = {};
+  try { profiles = JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8')); } catch {}
+  const secretHash = crypto.createHash('sha256').update(secret).digest('hex');
+  profiles[profileId] = { name, secretHash, updatedAt: new Date().toISOString() };
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(PROFILES_FILE, `${JSON.stringify(profiles, null, 2)}\n`, 'utf8');
+}
+
+function validProfileSecret(profileId, secret, name, scores) {
+  if (typeof secret !== 'string' || !/^[A-Za-z0-9-]{32,80}$/.test(secret)) return false;
+  let profiles = {};
+  try { profiles = JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8')); } catch {}
+  const profile = profiles[profileId];
+  const secretHash = crypto.createHash('sha256').update(secret).digest('hex');
+  if (profile?.secretHash) return crypto.timingSafeEqual(Buffer.from(profile.secretHash), Buffer.from(secretHash));
+  const entries = [...MODES].flatMap((mode) => scores[mode].filter((entry) => entry.profileId === profileId));
+  const hasLegacyRecord = entries.some((entry) => String(entry.name || '').toLowerCase() === name.toLowerCase());
+  if (profile?.secretHash || (entries.length && !hasLegacyRecord)) return false;
+  saveProfileName(profileId, name, secret);
+  return true;
+}
 
 function readScores() {
   try {
@@ -81,8 +140,54 @@ const server = http.createServer(async (request, response) => {
     const mode = url.searchParams.get('mode');
     if (!MODES.has(mode)) return sendJson(response, 400, { error: 'mode must be snake or tetris' });
     const scores = readScores();
-    if (request.method === 'GET') return sendJson(response, 200, scores[mode].slice(0, 3));
+    if (request.method === 'GET') return sendJson(response, 200, scores[mode].filter((entry) => !isBanned(entry.profileId)).slice(0, 3));
     return sendJson(response, 405, { error: 'Method not allowed' });
+  }
+
+  if (url.pathname === '/api/admin/login') {
+    if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
+    try {
+      const { password } = await readBody(request);
+      const expectedPassword = process.env.PIXELBOY_ADMIN_PASSWORD || (fs.existsSync(ADMIN_PASSWORD_FILE) ? fs.readFileSync(ADMIN_PASSWORD_FILE, 'utf8').trim() : '');
+      if (!expectedPassword) return sendJson(response, 503, { error: 'Admin password is not configured on the game server' });
+      if (typeof password !== 'string' || password.length !== expectedPassword.length || !crypto.timingSafeEqual(Buffer.from(password), Buffer.from(expectedPassword))) return sendJson(response, 401, { error: 'Incorrect password' });
+      const token = crypto.randomBytes(32).toString('hex');
+      adminTokens.set(token, Date.now() + 8 * 60 * 60 * 1000);
+      return sendJson(response, 200, { ok: true, token });
+    } catch (error) { return sendJson(response, 400, { error: error.message || 'Invalid request' }); }
+  }
+
+  if (url.pathname === '/api/admin/users') {
+    if (!hasAdminAccess(request)) return sendJson(response, 401, { error: 'Admin login required' });
+    if (request.method !== 'GET') return sendJson(response, 405, { error: 'Method not allowed' });
+    const users = new Map();
+    try {
+      const profiles = JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8'));
+      for (const [profileId, profile] of Object.entries(profiles)) users.set(profileId, { profileId, name: profile.name || 'Player', avatar: '', banned: isBanned(profileId) });
+    } catch {}
+    const scores = readScores();
+    for (const mode of MODES) for (const entry of scores[mode]) {
+      if (!entry.profileId) continue;
+      const user = users.get(entry.profileId) || { profileId: entry.profileId, name: entry.name || 'Player', avatar: entry.avatar || '', banned: isBanned(entry.profileId) };
+      if (Number(entry.score) > Number(user.score || 0)) user.score = entry.score;
+      users.set(entry.profileId, user);
+    }
+    return sendJson(response, 200, [...users.values()].sort((a, b) => a.name.localeCompare(b.name)));
+  }
+
+  if (url.pathname === '/api/admin/ban') {
+    if (!hasAdminAccess(request)) return sendJson(response, 401, { error: 'Admin login required' });
+    if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
+    try {
+      const body = await readBody(request);
+      const profileId = String(body.profileId || '').slice(0, 64);
+      const data = readAdminData();
+      if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return sendJson(response, 400, { error: 'Invalid profile ID' });
+      data.banned = data.banned.filter((entry) => entry.profileId !== profileId);
+      if (body.banned) data.banned.push({ profileId, date: new Date().toISOString() });
+      writeAdminData(data);
+      return sendJson(response, 200, { ok: true, banned: Boolean(body.banned) });
+    } catch (error) { return sendJson(response, 400, { error: error.message || 'Invalid request' }); }
   }
 
   if (url.pathname === '/api/profile') {
@@ -90,12 +195,17 @@ const server = http.createServer(async (request, response) => {
     try {
       const profile = await readBody(request);
       const profileId = String(profile.profileId || '').slice(0, 64);
+      const secret = String(profile.secret || '');
       const name = String(profile.name || 'Player').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16) || 'Player';
       const previousName = String(profile.previousName || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16);
       const avatar = typeof profile.avatar === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(profile.avatar) && profile.avatar.length <= 48000 ? profile.avatar : '';
       if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return sendJson(response, 400, { error: 'Invalid profile ID' });
       if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many updates; try again in a minute' });
       const scores = readScores();
+      if (isBanned(profileId)) return sendJson(response, 403, { error: 'This player is banned' });
+      if (nameTaken(scores, name, profileId)) return sendJson(response, 409, { error: 'This player name is already taken' });
+      if (!validProfileSecret(profileId, secret, name, scores)) return sendJson(response, 403, { error: 'Profile verification failed; reload the game and try again' });
+      saveProfileName(profileId, name, secret);
       let updated = 0;
       for (const mode of MODES) {
         for (const entry of scores[mode]) {
@@ -127,11 +237,17 @@ const server = http.createServer(async (request, response) => {
       const name = String(submission.name || 'Player').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16) || 'Player';
       const avatar = typeof submission.avatar === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(submission.avatar) && submission.avatar.length <= 48000 ? submission.avatar : '';
       const profileId = String(submission.profileId || '').slice(0, 64);
+      const secret = String(submission.secret || '');
       if (!MODES.has(mode) || !Number.isSafeInteger(score) || score < 1 || score > 1_000_000_000 || !Number.isSafeInteger(meta) || meta < 1 || meta > 999) {
         return sendJson(response, 400, { error: 'Invalid score entry' });
       }
       if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many scores; try again in a minute' });
       const scores = readScores();
+      if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return sendJson(response, 400, { error: 'Invalid profile ID' });
+      if (isBanned(profileId)) return sendJson(response, 403, { error: 'This player is banned' });
+      if (nameTaken(scores, name, profileId)) return sendJson(response, 409, { error: 'This player name is already taken' });
+      if (!validProfileSecret(profileId, secret, name, scores)) return sendJson(response, 403, { error: 'Profile verification failed; reload the game and try again' });
+      saveProfileName(profileId, name, secret);
       scores[mode].push({ name, avatar, score, meta, profileId, date: new Date().toISOString() });
       scores[mode].sort((a, b) => b.score - a.score || b.meta - a.meta || a.date.localeCompare(b.date));
       scores[mode] = scores[mode].slice(0, 100);
@@ -157,4 +273,5 @@ const server = http.createServer(async (request, response) => {
 server.listen(PORT, HOST, () => {
   console.log(`Pixel Boy server is running at http://${HOST}:${PORT}`);
   console.log(`Leaderboard data: ${DATA_FILE}`);
+  if (!process.env.PIXELBOY_ADMIN_PASSWORD && !fs.existsSync(ADMIN_PASSWORD_FILE)) console.log(`Set the admin password in ${ADMIN_PASSWORD_FILE}`);
 });
