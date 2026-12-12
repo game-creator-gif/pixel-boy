@@ -13,7 +13,7 @@ const ADMIN_PASSWORD_FILE = path.join(DATA_DIR, 'admin-password.txt');
 const PROFILES_FILE = path.join(DATA_DIR, 'profiles.json');
 const POLL_FILE = path.join(DATA_DIR, 'poll.json');
 const MODES = new Set(['snake', 'tetris']);
-const POLL_OPTIONS = new Set(['pacman', 'galaxy', 'pinball']);
+const POLL_OPTIONS = new Set(['pacman', 'galaga', 'pinball']);
 const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || 'https://game-creator-gif.github.io').split(',').map((origin) => origin.trim()).filter(Boolean));
 const submissionTimes = new Map();
 const adminTokens = new Map();
@@ -119,8 +119,11 @@ function readPoll() {
 }
 
 function pollCounts(votes) {
-  const counts = { pacman: 0, galaxy: 0, pinball: 0 };
-  for (const vote of votes) if (POLL_OPTIONS.has(vote.option)) counts[vote.option]++;
+  const counts = { pacman: 0, galaga: 0, pinball: 0 };
+  for (const vote of votes) {
+    if (vote.option === 'galaxy') counts.galaga++;
+    else if (POLL_OPTIONS.has(vote.option)) counts[vote.option]++;
+  }
   return counts;
 }
 
@@ -180,10 +183,7 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (url.pathname === '/api/poll') {
-    if (request.method === 'GET') {
-      const data = readPoll();
-      return sendJson(response, 200, { counts: pollCounts(data.votes), total: data.votes.length });
-    }
+    if (request.method === 'GET') return sendJson(response, 403, { error: 'Poll results are admin-only' });
     if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
     try {
       const body = await readBody(request);
@@ -193,10 +193,10 @@ const server = http.createServer(async (request, response) => {
       if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many requests; try again in a minute' });
       const data = readPoll();
       const voterHash = crypto.createHash('sha256').update(voterId).digest('hex');
-      if (data.votes.some((vote) => vote.voterHash === voterHash)) return sendJson(response, 200, { ok: true, alreadyVoted: true, counts: pollCounts(data.votes) });
+      if (data.votes.some((vote) => vote.voterHash === voterHash)) return sendJson(response, 200, { ok: true, alreadyVoted: true });
       data.votes.push({ voterHash, option, date: new Date().toISOString() });
       writePoll(data);
-      return sendJson(response, 201, { ok: true, alreadyVoted: false, counts: pollCounts(data.votes) });
+      return sendJson(response, 201, { ok: true, alreadyVoted: false });
     } catch (error) { return sendJson(response, 400, { error: error.message || 'Invalid request' }); }
   }
 
@@ -247,6 +247,13 @@ const server = http.createServer(async (request, response) => {
       users.set(entry.profileId, user);
     }
     return sendJson(response, 200, [...users.values()].sort((a, b) => a.name.localeCompare(b.name)));
+  }
+
+  if (url.pathname === '/api/admin/poll') {
+    if (!hasAdminAccess(request)) return sendJson(response, 401, { error: 'Admin login required' });
+    if (request.method !== 'GET') return sendJson(response, 405, { error: 'Method not allowed' });
+    const data = readPoll();
+    return sendJson(response, 200, { counts: pollCounts(data.votes), total: data.votes.length });
   }
 
   if (url.pathname === '/api/admin/ban') {
