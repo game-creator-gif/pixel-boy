@@ -56,7 +56,7 @@ function saveProfileName(profileId, name, secret) {
   fs.writeFileSync(PROFILES_FILE, `${JSON.stringify(profiles, null, 2)}\n`, 'utf8');
 }
 
-function validProfileSecret(profileId, secret, name, scores) {
+function validProfileSecret(profileId, secret, name, previousName, scores) {
   if (typeof secret !== 'string' || !/^[A-Za-z0-9-]{32,80}$/.test(secret)) return false;
   let profiles = {};
   try { profiles = JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8')); } catch {}
@@ -64,7 +64,9 @@ function validProfileSecret(profileId, secret, name, scores) {
   const secretHash = crypto.createHash('sha256').update(secret).digest('hex');
   if (profile?.secretHash) return crypto.timingSafeEqual(Buffer.from(profile.secretHash), Buffer.from(secretHash));
   const entries = [...MODES].flatMap((mode) => scores[mode].filter((entry) => entry.profileId === profileId));
-  const hasLegacyRecord = entries.some((entry) => String(entry.name || '').toLowerCase() === name.toLowerCase());
+  const legacyNames = [name, previousName].filter(Boolean).map((value) => value.toLowerCase());
+  const hasLegacyRecord = entries.some((entry) => legacyNames.includes(String(entry.name || '').toLowerCase()))
+    || [...MODES].some((mode) => scores[mode].some((entry) => !entry.profileId && previousName && String(entry.name || '').toLowerCase() === previousName.toLowerCase()));
   if (profile?.secretHash || (entries.length && !hasLegacyRecord)) return false;
   saveProfileName(profileId, name, secret);
   return true;
@@ -204,7 +206,7 @@ const server = http.createServer(async (request, response) => {
       const scores = readScores();
       if (isBanned(profileId)) return sendJson(response, 403, { error: 'This player is banned' });
       if (nameTaken(scores, name, profileId)) return sendJson(response, 409, { error: 'This player name is already taken' });
-      if (!validProfileSecret(profileId, secret, name, scores)) return sendJson(response, 403, { error: 'Profile verification failed; reload the game and try again' });
+      if (!validProfileSecret(profileId, secret, name, previousName, scores)) return sendJson(response, 403, { error: 'Profile verification failed; reload the game and try again' });
       saveProfileName(profileId, name, secret);
       let updated = 0;
       for (const mode of MODES) {
@@ -246,7 +248,7 @@ const server = http.createServer(async (request, response) => {
       if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return sendJson(response, 400, { error: 'Invalid profile ID' });
       if (isBanned(profileId)) return sendJson(response, 403, { error: 'This player is banned' });
       if (nameTaken(scores, name, profileId)) return sendJson(response, 409, { error: 'This player name is already taken' });
-      if (!validProfileSecret(profileId, secret, name, scores)) return sendJson(response, 403, { error: 'Profile verification failed; reload the game and try again' });
+      if (!validProfileSecret(profileId, secret, name, '', scores)) return sendJson(response, 403, { error: 'Profile verification failed; reload the game and try again' });
       saveProfileName(profileId, name, secret);
       scores[mode].push({ name, avatar, score, meta, profileId, date: new Date().toISOString() });
       scores[mode].sort((a, b) => b.score - a.score || b.meta - a.meta || a.date.localeCompare(b.date));
