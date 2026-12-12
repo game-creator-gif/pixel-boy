@@ -32,6 +32,20 @@ function sendJson(response, status, value) {
   response.end(JSON.stringify(value));
 }
 
+function rateLimitKey(request) {
+  return request.headers['cf-connecting-ip'] || request.socket.remoteAddress || 'unknown';
+}
+
+function allowSubmission(request) {
+  const now = Date.now();
+  const key = rateLimitKey(request);
+  const recent = (submissionTimes.get(key) || []).filter((timestamp) => now - timestamp < 60_000);
+  if (recent.length >= 30) return false;
+  recent.push(now);
+  submissionTimes.set(key, recent);
+  return true;
+}
+
 function readBody(request) {
   return new Promise((resolve, reject) => {
     let body = '';
@@ -71,6 +85,36 @@ const server = http.createServer(async (request, response) => {
     return sendJson(response, 405, { error: 'Method not allowed' });
   }
 
+  if (url.pathname === '/api/profile') {
+    if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
+    try {
+      const profile = await readBody(request);
+      const profileId = String(profile.profileId || '').slice(0, 64);
+      const name = String(profile.name || 'Player').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16) || 'Player';
+      const previousName = String(profile.previousName || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16);
+      const avatar = typeof profile.avatar === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(profile.avatar) && profile.avatar.length <= 48000 ? profile.avatar : '';
+      if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return sendJson(response, 400, { error: 'Invalid profile ID' });
+      if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many updates; try again in a minute' });
+      const scores = readScores();
+      let updated = 0;
+      for (const mode of MODES) {
+        for (const entry of scores[mode]) {
+          const matchesProfile = entry.profileId === profileId;
+          const matchesLegacyEntry = !entry.profileId && previousName && entry.name === previousName;
+          if (!matchesProfile && !matchesLegacyEntry) continue;
+          entry.profileId = profileId;
+          entry.name = name;
+          entry.avatar = avatar;
+          updated++;
+        }
+      }
+      if (updated) writeScores(scores);
+      return sendJson(response, 200, { ok: true, updated });
+    } catch (error) {
+      return sendJson(response, 400, { error: error.message || 'Invalid request' });
+    }
+  }
+
   if (url.pathname === '/api/scores') {
     if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
     try {
@@ -80,16 +124,13 @@ const server = http.createServer(async (request, response) => {
       const meta = Number(submission.meta);
       const name = String(submission.name || 'Player').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16) || 'Player';
       const avatar = typeof submission.avatar === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(submission.avatar) && submission.avatar.length <= 48000 ? submission.avatar : '';
+      const profileId = String(submission.profileId || '').slice(0, 64);
       if (!MODES.has(mode) || !Number.isSafeInteger(score) || score < 1 || score > 1_000_000_000 || !Number.isSafeInteger(meta) || meta < 1 || meta > 999) {
         return sendJson(response, 400, { error: 'Invalid score entry' });
       }
-      const now = Date.now();
-      const recent = (submissionTimes.get(request.socket.remoteAddress) || []).filter((timestamp) => now - timestamp < 60_000);
-      if (recent.length >= 30) return sendJson(response, 429, { error: 'Too many scores; try again in a minute' });
-      recent.push(now);
-      submissionTimes.set(request.socket.remoteAddress, recent);
+      if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many scores; try again in a minute' });
       const scores = readScores();
-      scores[mode].push({ name, avatar, score, meta, date: new Date().toISOString() });
+      scores[mode].push({ name, avatar, score, meta, profileId, date: new Date().toISOString() });
       scores[mode].sort((a, b) => b.score - a.score || b.meta - a.meta || a.date.localeCompare(b.date));
       scores[mode] = scores[mode].slice(0, 100);
       writeScores(scores);

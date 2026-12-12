@@ -365,8 +365,8 @@
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div><h2 class="font-mono-retro text-xs sm:text-sm text-white">LEADERBOARD</h2><p class="text-[8px] text-slate-400 mt-2">TOP PLAYERS • GLOBAL SCORES</p></div>
         <div class="flex gap-2">
-          <button type="button" onclick="selectLeaderboardMode('snake')" id="leaderboardSnakeBtn" class="px-3 py-2 rounded-xl bg-[#9bc700] text-[#182100] text-[8px] cursor-pointer">SNAKE</button>
-          <button type="button" onclick="selectLeaderboardMode('tetris')" id="leaderboardTetrisBtn" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-[8px] cursor-pointer">TETRIS</button>
+          <button type="button" onclick="selectLeaderboardMode('snake')" id="leaderboardSnakeBtn" aria-pressed="true" class="px-3 py-2 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-[8px] cursor-pointer">SNAKE</button>
+          <button type="button" onclick="selectLeaderboardMode('tetris')" id="leaderboardTetrisBtn" aria-pressed="false" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-[8px] cursor-pointer">TETRIS</button>
           <button type="button" onclick="switchTab('game')" class="px-3 py-2 rounded-xl bg-slate-800 text-[8px] text-slate-200 cursor-pointer">BACK</button>
         </div>
       </div>
@@ -1839,7 +1839,7 @@
       fetch(`${API_BASE_URL}/api/scores`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, score: newScore, meta: metaVal || 1, name: playerName, avatar: profile.avatar || '' })
+        body: JSON.stringify({ mode, score: newScore, meta: metaVal || 1, name: playerName, avatar: profile.avatar || '', profileId: profile.id })
       }).then((response) => {
         if (!response.ok) throw new Error('Score could not be saved');
         return refreshServerLeaderboards();
@@ -1863,11 +1863,13 @@
       try {
         const profile = JSON.parse(localStorage.getItem(PLAYER_PROFILE_KEY) || '{}');
         const legacyName = localStorage.getItem(PLAYER_NAME_KEY);
+        const id = profile.id || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `pb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`);
         return {
+          id,
           name: String(profile.name || legacyName || 'Player').trim().slice(0, 16) || 'Player',
           avatar: typeof profile.avatar === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(profile.avatar) ? profile.avatar : ''
         };
-      } catch (e) { return { name: 'Player', avatar: '' }; }
+      } catch (e) { return { id: `pb-${Date.now().toString(36)}`, name: 'Player', avatar: '' }; }
     }
 
     function storePlayerProfile(profile) {
@@ -1909,12 +1911,26 @@
       }
     }
 
+    function syncPlayerProfile(previousName) {
+      const profile = getPlayerProfile();
+      fetch(`${API_BASE_URL}/api/profile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profileId: profile.id, previousName, name: profile.name, avatar: profile.avatar || '' })
+      }).then((response) => {
+        if (!response.ok) throw new Error('Profile could not be synced');
+        return refreshServerLeaderboards();
+      }).catch(() => showToast('Profile saved on this device; server offline'));
+    }
+
     function selectLeaderboardMode(mode) {
       leaderboardMode = mode === 'tetris' ? 'tetris' : 'snake';
-      document.getElementById('leaderboardSnakeBtn')?.classList.toggle('bg-[#9bc700]', leaderboardMode === 'snake');
-      document.getElementById('leaderboardSnakeBtn')?.classList.toggle('text-[#182100]', leaderboardMode === 'snake');
-      document.getElementById('leaderboardTetrisBtn')?.classList.toggle('bg-[#9bc700]', leaderboardMode === 'tetris');
-      document.getElementById('leaderboardTetrisBtn')?.classList.toggle('text-[#182100]', leaderboardMode === 'tetris');
+      const activeClass = 'px-3 py-2 rounded-xl bg-[#9bc700] text-[#182100] border border-[#c8ff00] text-[8px] cursor-pointer';
+      const inactiveClass = 'px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-[8px] cursor-pointer';
+      const snakeButton = document.getElementById('leaderboardSnakeBtn');
+      const tetrisButton = document.getElementById('leaderboardTetrisBtn');
+      if (snakeButton) { snakeButton.className = leaderboardMode === 'snake' ? activeClass : inactiveClass; snakeButton.setAttribute('aria-pressed', String(leaderboardMode === 'snake')); }
+      if (tetrisButton) { tetrisButton.className = leaderboardMode === 'tetris' ? activeClass : inactiveClass; tetrisButton.setAttribute('aria-pressed', String(leaderboardMode === 'tetris')); }
       renderLeaderboardPage();
     }
 
@@ -3533,8 +3549,10 @@
       document.getElementById('profileForm')?.addEventListener('submit', (event) => {
         event.preventDefault();
         const profile = getPlayerProfile();
+        const previousName = profile.name;
         profile.name = (document.getElementById('profileNameInput')?.value || '').trim().slice(0, 16) || 'Player';
         storePlayerProfile(profile);
+        syncPlayerProfile(previousName);
         window.toggleLeaderboardProfile(false);
         showToast('Profile saved');
       });
@@ -3556,8 +3574,10 @@
             const cropSize = Math.min(image.naturalWidth, image.naturalHeight);
             context.drawImage(image, (image.naturalWidth - cropSize) / 2, (image.naturalHeight - cropSize) / 2, cropSize, cropSize, 0, 0, 128, 128);
             const profile = getPlayerProfile();
+            const previousName = profile.name;
             profile.avatar = canvas.toDataURL('image/jpeg', 0.82);
             storePlayerProfile(profile);
+            syncPlayerProfile(previousName);
             loadProfileForm();
             showToast('Avatar saved');
           };
