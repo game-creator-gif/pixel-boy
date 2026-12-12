@@ -11,7 +11,9 @@ const DATA_FILE = path.join(DATA_DIR, 'leaderboards.json');
 const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
 const ADMIN_PASSWORD_FILE = path.join(DATA_DIR, 'admin-password.txt');
 const PROFILES_FILE = path.join(DATA_DIR, 'profiles.json');
+const POLL_FILE = path.join(DATA_DIR, 'poll.json');
 const MODES = new Set(['snake', 'tetris']);
+const POLL_OPTIONS = new Set(['pacman', 'galaxy', 'pinball']);
 const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || 'https://game-creator-gif.github.io').split(',').map((origin) => origin.trim()).filter(Boolean));
 const submissionTimes = new Map();
 const adminTokens = new Map();
@@ -109,6 +111,24 @@ function writeScores(scores) {
   fs.renameSync(temporaryFile, DATA_FILE);
 }
 
+function readPoll() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(POLL_FILE, 'utf8'));
+    return { votes: Array.isArray(parsed.votes) ? parsed.votes : [] };
+  } catch { return { votes: [] }; }
+}
+
+function pollCounts(votes) {
+  const counts = { pacman: 0, galaxy: 0, pinball: 0 };
+  for (const vote of votes) if (POLL_OPTIONS.has(vote.option)) counts[vote.option]++;
+  return counts;
+}
+
+function writePoll(data) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(POLL_FILE, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+}
+
 function sendJson(response, status, value) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(value));
@@ -157,6 +177,27 @@ const server = http.createServer(async (request, response) => {
   if (request.method === 'OPTIONS') {
     response.writeHead(204);
     return response.end();
+  }
+
+  if (url.pathname === '/api/poll') {
+    if (request.method === 'GET') {
+      const data = readPoll();
+      return sendJson(response, 200, { counts: pollCounts(data.votes), total: data.votes.length });
+    }
+    if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
+    try {
+      const body = await readBody(request);
+      const option = String(body.option || '');
+      const voterId = String(body.voterId || '').slice(0, 80);
+      if (!POLL_OPTIONS.has(option) || !/^[A-Za-z0-9-]{16,80}$/.test(voterId)) return sendJson(response, 400, { error: 'Invalid poll vote' });
+      if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many requests; try again in a minute' });
+      const data = readPoll();
+      const voterHash = crypto.createHash('sha256').update(voterId).digest('hex');
+      if (data.votes.some((vote) => vote.voterHash === voterHash)) return sendJson(response, 200, { ok: true, alreadyVoted: true, counts: pollCounts(data.votes) });
+      data.votes.push({ voterHash, option, date: new Date().toISOString() });
+      writePoll(data);
+      return sendJson(response, 201, { ok: true, alreadyVoted: false, counts: pollCounts(data.votes) });
+    } catch (error) { return sendJson(response, 400, { error: error.message || 'Invalid request' }); }
   }
 
   if (url.pathname === '/api/leaderboard') {
