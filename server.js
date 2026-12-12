@@ -38,6 +38,17 @@ function legacyUserId(name) {
   return `legacy-${crypto.createHash('sha256').update(String(name || '').trim().toLocaleLowerCase('en-US')).digest('hex').slice(0, 48)}`;
 }
 
+function topPlayers(scores, mode) {
+  const seen = new Set();
+  return scores[mode].filter((entry) => {
+    if (isBanned(entry.profileId, entry.name)) return false;
+    const key = entry.profileId || `name:${String(entry.name || 'Player').trim().toLocaleLowerCase('en-US')}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 3);
+}
+
 function hasAdminAccess(request) {
   const token = String(request.headers.authorization || '').replace(/^Bearer\s+/i, '');
   const expires = adminTokens.get(token);
@@ -148,7 +159,7 @@ const server = http.createServer(async (request, response) => {
     const mode = url.searchParams.get('mode');
     if (!MODES.has(mode)) return sendJson(response, 400, { error: 'mode must be snake or tetris' });
     const scores = readScores();
-    if (request.method === 'GET') return sendJson(response, 200, scores[mode].filter((entry) => !isBanned(entry.profileId, entry.name)).slice(0, 3));
+    if (request.method === 'GET') return sendJson(response, 200, topPlayers(scores, mode));
     return sendJson(response, 405, { error: 'Method not allowed' });
   }
 
@@ -275,7 +286,7 @@ const server = http.createServer(async (request, response) => {
       scores[mode].sort((a, b) => b.score - a.score || b.meta - a.meta || a.date.localeCompare(b.date));
       scores[mode] = scores[mode].slice(0, 100);
       writeScores(scores);
-      return sendJson(response, 201, { ok: true, leaderboard: scores[mode].slice(0, 3) });
+      return sendJson(response, 201, { ok: true, leaderboard: topPlayers(scores, mode) });
     } catch (error) {
       return sendJson(response, 400, { error: error.message || 'Invalid request' });
     }
