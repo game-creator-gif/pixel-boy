@@ -125,6 +125,16 @@ function writeReferrals(referrals) {
   fs.writeFileSync(REFERRALS_FILE, JSON.stringify(referrals, null, 2), 'utf8');
 }
 
+function validReferralProfileSecret(profileId, secret) {
+  if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId) || !/^[A-Za-z0-9-]{32,80}$/.test(secret)) return false;
+  let profiles = {};
+  try { profiles = JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8')); } catch {}
+  const expected = profiles[profileId]?.secretHash || '';
+  const actual = crypto.createHash('sha256').update(secret).digest('hex');
+  if (!/^[a-f0-9]{64}$/.test(expected)) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(actual, 'hex'));
+}
+
 function readPoll() {
   try {
     const parsed = JSON.parse(fs.readFileSync(POLL_FILE, 'utf8'));
@@ -196,21 +206,41 @@ const server = http.createServer(async (request, response) => {
     return response.end();
   }
 
+  if (url.pathname === '/api/referrals/claim') {
+    if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
+    if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many updates; try again in a minute' });
+    try {
+      const body = await readBody(request);
+      const profileId = String(body.profileId || '');
+      const secret = String(body.secret || '');
+      if (!validReferralProfileSecret(profileId, secret)) return sendJson(response, 403, { error: 'Profile verification failed' });
+      const referrals = readReferrals();
+      const pending = referrals.filter((entry) => entry.referrerId === profileId && !entry.claimedAt);
+      const claimedAt = new Date().toISOString();
+      pending.forEach((entry) => { entry.claimedAt = claimedAt; });
+      if (pending.length) writeReferrals(referrals);
+      return sendJson(response, 200, { claimed: pending.length, reward: pending.length * 1000 });
+    } catch (error) { return sendJson(response, 400, { error: error.message || 'Invalid referral claim' }); }
+  }
+
   if (url.pathname === '/api/referrals') {
-    const isValidId = (value) => /^[A-Za-z0-9_-]{8,80}$/.test(value);
+    const isValidId = (value) => /^[A-Za-z0-9-]{16,64}$/.test(value);
     if (request.method === 'GET') {
       const referrerId = String(url.searchParams.get('referrerId') || '');
       if (!isValidId(referrerId)) return sendJson(response, 400, { error: 'Invalid referrer ID' });
       return sendJson(response, 200, { count: readReferrals().filter((entry) => entry.referrerId === referrerId).length });
     }
     if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
+    if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many updates; try again in a minute' });
     try {
       const body = await readBody(request);
       const referrerId = String(body.referrerId || '');
       const visitorId = String(body.visitorId || '');
+      const visitorSecret = String(body.visitorSecret || '');
       if (!isValidId(referrerId) || !isValidId(visitorId)) return sendJson(response, 400, { error: 'Invalid referral IDs' });
+      if (referrerId === visitorId) return sendJson(response, 200, { ok: true, selfReferral: true });
+      if (!validReferralProfileSecret(visitorId, visitorSecret)) return sendJson(response, 403, { error: 'Create a player profile before this referral counts' });
       const referrals = readReferrals();
-      if (referrerId === visitorId) return sendJson(response, 200, { ok: true, selfReferral: true, count: referrals.filter((entry) => entry.referrerId === referrerId).length });
       const visitorHash = crypto.createHash('sha256').update(visitorId).digest('hex');
       const existing = referrals.find((entry) => entry.visitorHash === visitorHash);
       if (!existing) {
