@@ -172,23 +172,6 @@
     </section>
   </div>
 
-  <div id="referralModal" class="hidden fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="referralTitle">
-    <section class="w-full max-w-md rounded-3xl border border-lime-400/40 bg-slate-950 p-5 sm:p-7 shadow-2xl shadow-lime-950/40">
-      <div class="flex items-start justify-between gap-3">
-        <div><p class="text-[8px] tracking-[0.2em] text-lime-300">PIXEL BOY COMMUNITY</p><h2 id="referralTitle" class="font-mono-retro text-[12px] sm:text-sm leading-relaxed text-white mt-3">INVITE A FRIEND</h2></div>
-        <button type="button" onclick="closeReferralModal()" aria-label="Close referral invite" class="w-8 h-8 shrink-0 rounded-lg border border-slate-700 text-slate-400 hover:text-white hover:border-slate-500">×</button>
-      </div>
-      <p id="referralMessage" class="text-[8px] leading-relaxed text-slate-400 mt-3">Share your link. Friends count after creating a profile. You earn 1,000 Snake Coins for each friend.</p>
-      <label for="referralLink" class="block text-[7px] tracking-wider text-slate-500 mt-5 mb-2">YOUR INVITE LINK</label>
-      <div class="flex gap-2">
-        <input id="referralLink" readonly class="min-w-0 flex-1 px-3 py-3 rounded-xl bg-slate-900 border border-slate-700 text-[8px] text-white focus:outline-none focus:border-lime-400" />
-        <button type="button" onclick="copyReferralLink()" class="px-3 py-2 rounded-xl bg-[#9bc700] hover:bg-[#aee000] text-[8px] font-bold text-[#182100]">COPY</button>
-      </div>
-      <p id="referralCount" class="font-mono-retro text-[8px] text-lime-300 mt-4">FRIENDS JOINED: 0</p>
-      <p id="referralStatus" aria-live="polite" class="text-[7px] text-slate-500 mt-2">Invite friends to join Pixel Boy.</p>
-      <button type="button" onclick="closeReferralModal()" class="w-full mt-5 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-[8px] text-slate-200">START PLAYING</button>
-    </section>
-  </div>
 
   <!-- Верхняя шапка сайта -->
   <header class="w-full border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md shrink-0 z-30 relative">
@@ -245,8 +228,6 @@
           onclick="switchTab('leaderboard', true)"
           class="px-1.5 sm:px-2 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[8px] sm:text-[9px] text-lime-300 transition cursor-pointer"
         ><span class="hidden sm:inline">Leaderboard</span><span class="sm:hidden">LB</span></button>
-
-        <button type="button" onclick="openReferralModal()" title="Invite friends" class="px-1.5 sm:px-2 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[8px] sm:text-[9px] text-lime-300 transition cursor-pointer"><span class="hidden sm:inline">Invite</span><span class="sm:hidden">+</span></button>
 
         <button
           id="tabShopBtn"
@@ -496,13 +477,13 @@
         <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[7px] px-2 py-1 rounded-lg bg-lime-400/15 text-lime-300">GAME MODE</span>
-              <span class="text-[8px] text-emerald-300">2,500 SNK</span>
+              <span class="text-[7px] px-2 py-1 rounded-lg bg-lime-400/15 text-lime-300">GAME UNLOCK</span>
+              <span class="text-[8px] text-emerald-300">INVITE 1 FRIEND</span>
             </div>
             <h3 class="text-[10px] text-white leading-relaxed">ORIGINAL TETRIS</h3>
-            <p class="text-[8px] text-slate-400 leading-relaxed">Unlock the classic 10x18 pixel Tetris cartridge with Next piece preview & Speed 1-9.</p>
+            <p class="text-[8px] text-slate-400 leading-relaxed">Invite a friend. Tetris unlocks after they create a player profile.</p>
           </div>
-          <div id="shopTetrisUnlockActions" class="flex items-center gap-2 pt-1"></div>
+          <div id="shopTetrisUnlockActions" class="flex flex-col gap-2 pt-1"></div>
         </div>
 
         <!-- 2. Цветной режим для Змейки (5,000 Snake Coins) -->
@@ -546,7 +527,8 @@
       </div>
 
       <!-- Панель живого предпросмотра цветного режима -->
-      <div id="shopColorPreviewDrawer" class="hidden p-4 rounded-2xl bg-slate-950/90 border border-sky-400/40 space-y-3">
+      <div id="shopColorPreviewDrawer" class="hidden fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm p-4 flex items-center justify-center">
+        <div class="w-full max-w-2xl p-4 rounded-2xl bg-slate-950 border border-sky-400/40 space-y-3 shadow-2xl">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h4 id="shopPreviewTitle" class="text-[9px] sm:text-[10px] text-sky-300">COLOR PIXEL MODE — LIVE PREVIEW</h4>
@@ -561,21 +543,22 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div id="previewSnakeCard" class="p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center gap-2">
+        <div class="w-full">
+          <div id="previewSnakeCard" class="hidden w-full max-w-xl mx-auto p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center gap-2">
             <span class="text-[8px] text-emerald-300">SNAKE & APPLE (5,000 SNK)</span>
             <div class="w-full aspect-[100/68] rounded-xl overflow-hidden border border-[#166534]">
               <canvas id="previewSnakeCanvas" class="preview-lcd-canvas w-full h-full"></canvas>
             </div>
           </div>
 
-          <div id="previewTetrisCard" class="p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center gap-2">
+          <div id="previewTetrisCard" class="hidden w-full max-w-xl mx-auto p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center gap-2">
             <span class="text-[8px] text-sky-300">TETRIS BRICK FIELD (50,000 TET)</span>
             <div class="w-full aspect-[100/68] rounded-xl overflow-hidden border border-[#7c2d12]">
               <canvas id="previewTetrisCanvas" class="preview-lcd-canvas w-full h-full"></canvas>
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   </section>
@@ -625,7 +608,6 @@
     const ADMIN_TOKEN_KEY = 'pixelboy_admin_token_v1';
     const GAME_POLL_STATE_KEY = 'pixelboy_game_poll_state_v1';
     const GAME_POLL_TRIGGERED_KEY = 'pixelboy_poll_after_snake_v1';
-    const REFERRAL_MODAL_STATE_KEY = 'pixelboy_referral_modal_v1';
     const REFERRAL_PENDING_KEY = 'pixelboy_pending_referrer_v1';
     let pendingLeaderboardAfterProfile = false;
     let referralClaimInProgress = false;
@@ -661,7 +643,6 @@
     };
 
     const SHOP_PRICES = {
-      tetrisUnlock: 2500,
       snakeColor: 5000,
       tetrisColor: 50000,
       melody: 500000
@@ -1014,11 +995,7 @@
     };
 
     window.toggleShopColorPreview = function (mode) {
-      if (activeColorPreviewMode === mode) {
-        activeColorPreviewMode = null;
-      } else {
-        activeColorPreviewMode = mode || 'all';
-      }
+      activeColorPreviewMode = activeColorPreviewMode === mode ? null : (mode === 'snake' || mode === 'tetris' ? mode : null);
       updateColorPreviewDrawer();
       updateShopUI();
     };
@@ -1037,6 +1014,12 @@
 
       if (activeColorPreviewMode) {
         drawer.classList.remove('hidden');
+        drawer.setAttribute('role', 'dialog');
+        drawer.setAttribute('aria-modal', 'true');
+        if (snakeCard) snakeCard.classList.toggle('hidden', activeColorPreviewMode !== 'snake');
+        if (tetrisCard) tetrisCard.classList.toggle('hidden', activeColorPreviewMode !== 'tetris');
+        const title = document.getElementById('shopPreviewTitle');
+        if (title) title.textContent = activeColorPreviewMode === 'snake' ? 'COLOR SNAKE — LIVE PREVIEW' : 'COLOR TETRIS — LIVE PREVIEW';
         if (snakeCard) {
           snakeCard.classList.toggle('ring-2', activeColorPreviewMode === 'snake');
           snakeCard.classList.toggle('ring-emerald-400', activeColorPreviewMode === 'snake');
@@ -1178,22 +1161,6 @@
       blitBufferToTargetCanvas(tCtx, tetrisPrev.width, tetrisPrev.height, '#451a03');
     }
 
-    window.buyOrSelectTetris = function () {
-      const price = SHOP_PRICES.tetrisUnlock;
-      if (shopState.tetrisUnlocked) return;
-      if (shopState.snakeCoins < price) {
-        showToast(`Need ${formatNum(price - shopState.snakeCoins)} more Snake Coins!`);
-        beep(260, 70);
-        return;
-      }
-      shopState.snakeCoins -= price;
-      shopState.tetrisUnlocked = true;
-      saveShopState();
-      applyShopVisuals();
-      beep(980, 65);
-      showToast('Purchased: Original Tetris!');
-    };
-
     window.buySnakeColorMode = function () {
       const price = SHOP_PRICES.snakeColor;
       if (shopState.snakeColorOwned) return;
@@ -1290,10 +1257,9 @@
       const tetrisActions = document.getElementById('shopTetrisUnlockActions');
       if (tetrisActions) {
         if (!shopState.tetrisUnlocked) {
-          const canAfford = shopState.snakeCoins >= SHOP_PRICES.tetrisUnlock;
           tetrisActions.innerHTML = `
-            <button type="button" onclick="buyOrSelectTetris()" class="w-full py-2 px-3 rounded-xl ${canAfford ? 'bg-[#9bc700] hover:bg-[#aee000] text-[#182100]' : 'bg-slate-800 text-slate-400'} text-[8px] transition cursor-pointer">
-              Buy (${formatNum(SHOP_PRICES.tetrisUnlock)} SNK)
+            <button type="button" onclick="copyTetrisInviteLink()" class="w-full py-2 px-3 rounded-xl bg-[#9bc700] hover:bg-[#aee000] text-[#182100] text-[8px] transition cursor-pointer">
+              COPY INVITE LINK
             </button>
           `;
         } else {
@@ -3429,7 +3395,7 @@
       }
 
       if (!shopState.tetrisUnlocked) {
-        drawOverlayBox(['TETRIS LOCKED', 'BUY IN SHOP', '2500 SNAKE COINS'], 0, LCD_COLS, isColored);
+        drawOverlayBox(['TETRIS LOCKED', 'INVITE 1 FRIEND', 'CREATE A PROFILE'], 0, LCD_COLS, isColored);
       } else if (gameState === 'START') {
         drawOverlayBox(['TETRIS', `SPEED: ${speedLevel}`, 'PRESS START'], 0, LCD_COLS, isColored);
       } else if (gameState === 'PAUSED') {
@@ -3488,7 +3454,7 @@
 
       if (e.target instanceof HTMLElement && (e.target.matches('input, textarea, select') || e.target.isContentEditable)) return;
 
-      const blockingModalOpen = ['referralModal', 'gamePollModal'].some((id) => !document.getElementById(id)?.classList.contains('hidden'))
+      const blockingModalOpen = ['gamePollModal'].some((id) => !document.getElementById(id)?.classList.contains('hidden'))
         || document.getElementById('leaderboardProfilePanel')?.classList.contains('profile-setup-overlay');
       if (blockingModalOpen) return;
 
@@ -3707,14 +3673,16 @@
 
     async function refreshReferralCount() {
       const profile = getPlayerProfile();
-      const count = document.getElementById('referralCount');
-      if (count) {
-        try {
-          const response = await fetch(`${API_BASE_URL}/api/referrals?referrerId=${encodeURIComponent(profile.id)}`);
-          const result = await response.json();
-          if (response.ok) count.textContent = `FRIENDS JOINED: ${Number(result.count || 0)}`;
-        } catch (e) {}
-      }
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/referrals?referrerId=${encodeURIComponent(profile.id)}`);
+        const result = await response.json();
+        if (response.ok && Number(result.count || 0) > 0 && !shopState.tetrisUnlocked) {
+          shopState.tetrisUnlocked = true;
+          saveShopState();
+          applyShopVisuals();
+          showToast('Tetris unlocked for inviting a friend!');
+        }
+      } catch (e) {}
       if (referralClaimInProgress) return;
       referralClaimInProgress = true;
       try {
@@ -3758,44 +3726,19 @@
 
     function initializeReferralProgram() {
       const profile = getPlayerProfile();
-      const link = document.getElementById('referralLink');
-      if (link) link.value = buildReferralUrl(profile.id);
       const incomingRef = new URLSearchParams(window.location.search).get('ref') || '';
-      const message = document.getElementById('referralMessage');
-      if (incomingRef && incomingRef !== profile.id && message) message.textContent = 'A friend invited you to Pixel Boy. Create a player profile to count this referral.';
       if (incomingRef && incomingRef !== profile.id && /^[A-Za-z0-9-]{16,64}$/.test(incomingRef)) {
         try { localStorage.setItem(REFERRAL_PENDING_KEY, incomingRef); } catch (e) {}
       }
       refreshReferralCount();
-      try {
-        if (sessionStorage.getItem(REFERRAL_MODAL_STATE_KEY)) return;
-        sessionStorage.setItem(REFERRAL_MODAL_STATE_KEY, 'seen');
-      } catch (e) {}
-      document.getElementById('referralModal')?.classList.remove('hidden');
     }
 
-    window.openReferralModal = function () {
-      document.getElementById('referralModal')?.classList.remove('hidden');
-      refreshReferralCount();
-    };
-
-    window.closeReferralModal = function () {
-      try { sessionStorage.setItem(REFERRAL_MODAL_STATE_KEY, 'seen'); } catch (e) {}
-      document.getElementById('referralModal')?.classList.add('hidden');
-    };
-
-    window.copyReferralLink = async function () {
-      const link = document.getElementById('referralLink');
-      const status = document.getElementById('referralStatus');
-      if (!link || !status) return;
+    window.copyTetrisInviteLink = async function () {
       try {
-        await navigator.clipboard.writeText(link.value);
-        status.textContent = 'Invite link copied. Send it to a friend!';
+        await navigator.clipboard.writeText(buildReferralUrl(getPlayerProfile().id));
+        showToast('Invite link copied! Tetris unlocks after your friend creates a profile.');
       } catch (e) {
-        link.focus();
-        link.select();
-        const copied = document.execCommand('copy');
-        status.textContent = copied ? 'Invite link copied. Send it to a friend!' : 'Select and copy the link above.';
+        showToast('Could not copy the invite link.');
       }
     };
 
