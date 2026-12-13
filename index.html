@@ -162,7 +162,6 @@
       <div class="flex items-start justify-between gap-3"><div><p class="text-[8px] tracking-[0.2em] text-lime-300">COMMUNITY POLL</p><h2 id="gamePollTitle" class="font-mono-retro text-[12px] sm:text-sm leading-relaxed text-white mt-3">Which game are you looking forward to?</h2></div><button type="button" onclick="closeGamePoll()" aria-label="Close poll" class="w-8 h-8 shrink-0 rounded-lg border border-slate-700 text-slate-400 hover:text-white hover:border-slate-500">×</button></div>
       <p class="text-[8px] text-slate-400 mt-2">Vote for the next game!</p>
       <p class="text-[8px] text-slate-500 mt-1">Voting ends January 12, 2027.</p>
-      <p class="text-[8px] text-slate-500 mt-1">Voting ends January 12, 2027.</p>
       <div id="gamePollOptions" class="grid gap-2 mt-5">
         <button type="button" onclick="submitGamePoll('pacman')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">PAC-MAN</button>
         <button type="button" onclick="submitGamePoll('galaga')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">GALAGA</button>
@@ -312,7 +311,7 @@
       </aside>
 
       <!-- Центральный блок: Табло + Игровой ЖК-экран -->
-      <div class="col-span-2 order-1 w-full max-w-[min(680px,calc((100dvh-10.5rem)*100/68))] md:col-span-1 md:order-2 md:w-auto md:min-w-0 flex-1 min-h-0 flex flex-col items-center justify-center gap-2">
+      <div class="col-span-2 order-1 w-full max-w-[min(1000px,calc((100dvh-7rem)*100/68))] md:col-span-1 md:order-2 md:w-auto md:min-w-0 flex-1 min-h-0 flex flex-col items-center justify-center gap-2">
         <div class="lcd-bezel w-full p-2 rounded-2xl border border-slate-700/70 shrink-0">
           <div class="flex items-center justify-between gap-2 mb-1 px-1">
             <div class="flex items-center gap-2">
