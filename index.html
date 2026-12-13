@@ -62,7 +62,7 @@
     }
 
     #lcdContainer {
-      max-height: min(517px, calc(100dvh - 10.5rem));
+      max-height: min(517px, calc(100dvh - 13rem));
     }
 
     .ios-glass-track {
@@ -299,7 +299,7 @@
 
   <!-- Основной контент сайта: Игры -->
   <main id="gameView" class="relative z-10 flex-1 min-h-0 w-full max-w-none mx-auto px-2 sm:px-3 py-2 sm:py-3 flex items-start md:items-center justify-center overflow-y-auto md:overflow-hidden">
-    <div class="w-full h-auto min-h-full md:h-full md:max-h-full grid grid-cols-2 md:flex md:flex-row items-start md:items-center justify-center gap-2 sm:gap-3 md:gap-3 lg:gap-4 md:justify-between">
+    <div class="w-full h-auto min-h-full md:h-full md:max-h-full grid grid-cols-2 md:grid-cols-[clamp(7.5rem,17vw,16rem)_minmax(0,1fr)_clamp(7.5rem,17vw,16rem)] items-start md:items-center justify-center gap-2 sm:gap-3 md:gap-3">
 
       <!-- Левая колонка: Лидерборд активной игры -->
       <aside id="leftLeaderboardAside" class="w-full max-w-none md:w-[clamp(7.5rem,17vw,16rem)] md:max-w-none shrink-0 order-2 md:order-1">
@@ -315,7 +315,7 @@
       </aside>
 
       <!-- Центральный блок: Табло + Игровой ЖК-экран -->
-      <div class="col-span-2 order-1 w-full max-w-[1000px] md:col-span-1 md:order-2 md:w-auto md:min-w-0 flex-1 min-h-0 flex flex-col items-center justify-center gap-2">
+      <div class="col-span-2 order-1 w-full md:col-span-1 md:order-2 md:w-auto md:min-w-0 md:max-w-none min-w-0 min-h-0 flex flex-col items-center justify-center gap-2">
         <div class="lcd-bezel w-full p-2 rounded-2xl border border-slate-700/70 shrink-0">
           <div class="flex items-center justify-between gap-2 mb-1 px-1">
             <div class="flex items-center gap-2">
