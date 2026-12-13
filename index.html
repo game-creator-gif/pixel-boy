@@ -594,8 +594,8 @@
     const GAME_POLL_STATE_KEY = 'pixelboy_game_poll_state_v1';
     const GAME_POLL_VOTER_KEY = 'pixelboy_game_poll_voter_v1';
     const GAME_POLL_OPTIONS = { pacman: 'PAC-MAN', galaga: 'GALAGA', pinball: 'PINBALL' };
-    const PUBLIC_API_URL = 'https://thumb-vacation-hobby-mouse.trycloudflare.com';
-    const API_BASE_URL = (new URLSearchParams(window.location.search).get('api') || window.PIXEL_BOY_API_URL || (window.location.hostname === 'game-creator-gif.github.io' ? PUBLIC_API_URL : '')).replace(/\/$/, '');
+    // Pages Functions are served from this site at /api/*; do not depend on a temporary tunnel.
+    const API_BASE_URL = (new URLSearchParams(window.location.search).get('api') || window.PIXEL_BOY_API_URL || '').replace(/\/$/, '');
 
     const LCD_COLS = 200;
     const LCD_ROWS = 136;
