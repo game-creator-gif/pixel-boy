@@ -1,0 +1,15 @@
+.git/
+.github/
+data/
+work/
+functions/
+server.js
+start-server.bat
+start-public-server.bat
+wrangler.toml
+d1-schema.sql
+CLOUDFLARE-DEPLOY.md
+README.md
+.gitignore
+.assetsignore
+worker.js
