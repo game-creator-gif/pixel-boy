@@ -178,7 +178,7 @@
         <div><p class="text-[8px] tracking-[0.2em] text-lime-300">PIXEL BOY COMMUNITY</p><h2 id="referralTitle" class="font-mono-retro text-[12px] sm:text-sm leading-relaxed text-white mt-3">INVITE A FRIEND</h2></div>
         <button type="button" onclick="closeReferralModal()" aria-label="Close referral invite" class="w-8 h-8 shrink-0 rounded-lg border border-slate-700 text-slate-400 hover:text-white hover:border-slate-500">×</button>
       </div>
-      <p id="referralMessage" class="text-[8px] leading-relaxed text-slate-400 mt-3">Share your personal link. Friends who open it will be counted as your referrals.</p>
+      <p id="referralMessage" class="text-[8px] leading-relaxed text-slate-400 mt-3">Share your link. Friends count after creating a profile. You earn 1,000 Snake Coins for each friend.</p>
       <label for="referralLink" class="block text-[7px] tracking-wider text-slate-500 mt-5 mb-2">YOUR INVITE LINK</label>
       <div class="flex gap-2">
         <input id="referralLink" readonly class="min-w-0 flex-1 px-3 py-3 rounded-xl bg-slate-900 border border-slate-700 text-[8px] text-white focus:outline-none focus:border-lime-400" />
@@ -626,7 +626,9 @@
     const GAME_POLL_STATE_KEY = 'pixelboy_game_poll_state_v1';
     const GAME_POLL_TRIGGERED_KEY = 'pixelboy_poll_after_snake_v1';
     const REFERRAL_MODAL_STATE_KEY = 'pixelboy_referral_modal_v1';
+    const REFERRAL_PENDING_KEY = 'pixelboy_pending_referrer_v1';
     let pendingLeaderboardAfterProfile = false;
+    let referralClaimInProgress = false;
     const GAME_POLL_VOTER_KEY = 'pixelboy_game_poll_voter_v1';
     const GAME_POLL_OPTIONS = { pacman: 'PAC-MAN', galaga: 'GALAGA', pinball: 'PINBALL' };
     // The cutoff is midnight after January 12 in Kyiv (UTC+2).
@@ -2006,6 +2008,8 @@
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Profile could not be synced');
       await refreshServerLeaderboards();
+      await registerReferralVisit();
+      await refreshReferralCount();
       return result;
     }
 
@@ -3704,23 +3708,51 @@
     async function refreshReferralCount() {
       const profile = getPlayerProfile();
       const count = document.getElementById('referralCount');
-      if (!count) return;
+      if (count) {
+        try {
+          const response = await fetch(`${API_BASE_URL}/api/referrals?referrerId=${encodeURIComponent(profile.id)}`);
+          const result = await response.json();
+          if (response.ok) count.textContent = `FRIENDS JOINED: ${Number(result.count || 0)}`;
+        } catch (e) {}
+      }
+      if (referralClaimInProgress) return;
+      referralClaimInProgress = true;
       try {
-        const response = await fetch(`${API_BASE_URL}/api/referrals?referrerId=${encodeURIComponent(profile.id)}`);
-        const result = await response.json();
-        if (response.ok) count.textContent = `FRIENDS JOINED: ${Number(result.count || 0)}`;
-      } catch (e) {}
-    }
-
-    async function registerReferralVisit(referrerId) {
-      const visitorId = getPlayerProfile().id;
-      if (!referrerId || referrerId === visitorId || !/^[A-Za-z0-9_-]{8,80}$/.test(referrerId)) return;
-      try {
-        await fetch(`${API_BASE_URL}/api/referrals`, {
+        const response = await fetch(`${API_BASE_URL}/api/referrals/claim`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ referrerId, visitorId })
+          body: JSON.stringify({ profileId: profile.id, secret: profile.secret })
         });
+        const result = await response.json();
+        const reward = response.ok ? Math.max(0, Number(result.reward || 0)) : 0;
+        if (reward > 0) {
+          addGameCoins('snake', reward);
+          showToast(`+${formatNum(reward)} Snake Coins from referrals!`);
+        }
+      } catch (e) {
+      } finally {
+        referralClaimInProgress = false;
+      }
+    }
+
+    async function registerReferralVisit() {
+      const profile = getPlayerProfile();
+      let referrerId = '';
+      try { referrerId = localStorage.getItem(REFERRAL_PENDING_KEY) || ''; } catch (e) {}
+      if (!referrerId) return;
+      if (referrerId === profile.id) {
+        try { localStorage.removeItem(REFERRAL_PENDING_KEY); } catch (e) {}
+        return;
+      }
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/referrals`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ referrerId, visitorId: profile.id, visitorSecret: profile.secret })
+        });
+        if (response.ok) {
+          try { localStorage.removeItem(REFERRAL_PENDING_KEY); } catch (e) {}
+        }
       } catch (e) {}
     }
 
@@ -3730,8 +3762,10 @@
       if (link) link.value = buildReferralUrl(profile.id);
       const incomingRef = new URLSearchParams(window.location.search).get('ref') || '';
       const message = document.getElementById('referralMessage');
-      if (incomingRef && incomingRef !== profile.id && message) message.textContent = 'A friend invited you to Pixel Boy. You can share your own link with more friends.';
-      registerReferralVisit(incomingRef);
+      if (incomingRef && incomingRef !== profile.id && message) message.textContent = 'A friend invited you to Pixel Boy. Create a player profile to count this referral.';
+      if (incomingRef && incomingRef !== profile.id && /^[A-Za-z0-9-]{16,64}$/.test(incomingRef)) {
+        try { localStorage.setItem(REFERRAL_PENDING_KEY, incomingRef); } catch (e) {}
+      }
       refreshReferralCount();
       try {
         if (sessionStorage.getItem(REFERRAL_MODAL_STATE_KEY)) return;
