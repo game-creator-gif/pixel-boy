@@ -166,7 +166,7 @@ export async function onRequest({ request, env }) {
       if ((await hash(supplied)) !== (await hash(`Bearer ${env.MIGRATION_SECRET}`))) return json({ error: 'Unauthorized' }, 401);
       if (await state(db, 'migrationDone', false)) return json({ error: 'Data has already been imported' }, 409);
       const imported = await body(request);
-      for (const key of ['scores:snake', 'scores:tetris', 'profiles', 'admin', 'poll']) {
+      for (const key of ['scores:snake', 'scores:tetris', 'profiles', 'admin', 'poll', 'referrals']) {
         if (!Object.hasOwn(imported, key)) continue;
         if (key.startsWith('scores:')) await saveCollection(db, key, imported[key]);
         else await saveState(db, key, imported[key]);
@@ -174,6 +174,33 @@ export async function onRequest({ request, env }) {
       await saveState(db, 'adminTokens', {});
       await saveState(db, 'migrationDone', true);
       return json({ ok: true });
+    }
+
+    if (url.pathname === '/api/referrals') {
+      const isValidId = (value) => /^[A-Za-z0-9_-]{8,80}$/.test(value);
+      if (request.method === 'GET') {
+        const referrerId = String(url.searchParams.get('referrerId') || '');
+        if (!isValidId(referrerId)) return json({ error: 'Invalid referrer ID' }, 400);
+        const referrals = await state(db, 'referrals', []);
+        return json({ count: referrals.filter((entry) => entry.referrerId === referrerId).length });
+      }
+      if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+      if (limited(request)) return json({ error: 'Too many requests; try again in a minute' }, 429);
+      const input = await body(request);
+      const referrerId = String(input.referrerId || '');
+      const visitorId = String(input.visitorId || '');
+      if (!isValidId(referrerId) || !isValidId(visitorId)) return json({ error: 'Invalid referral IDs' }, 400);
+      const referrals = await state(db, 'referrals', []);
+      if (referrerId === visitorId) {
+        return json({ ok: true, selfReferral: true, count: referrals.filter((entry) => entry.referrerId === referrerId).length });
+      }
+      const visitorHash = await hash(visitorId);
+      const existing = referrals.find((entry) => entry.visitorHash === visitorHash);
+      if (!existing) {
+        referrals.push({ referrerId, visitorHash, date: new Date().toISOString() });
+        await saveState(db, 'referrals', referrals);
+      }
+      return json({ ok: true, alreadyReferred: Boolean(existing), count: referrals.filter((entry) => entry.referrerId === referrerId).length }, existing ? 200 : 201);
     }
 
     if (url.pathname === '/api/poll') {

@@ -12,6 +12,7 @@ const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
 const ADMIN_PASSWORD_FILE = path.join(DATA_DIR, 'admin-password.txt');
 const PROFILES_FILE = path.join(DATA_DIR, 'profiles.json');
 const POLL_FILE = path.join(DATA_DIR, 'poll.json');
+const REFERRALS_FILE = path.join(DATA_DIR, 'referrals.json');
 const MODES = new Set(['snake', 'tetris']);
 const POLL_OPTIONS = new Set(['pacman', 'galaga', 'pinball']);
 const POLL_ENDS_AT = Date.parse('2027-01-12T22:00:00Z');
@@ -112,6 +113,18 @@ function writeScores(scores) {
   fs.renameSync(temporaryFile, DATA_FILE);
 }
 
+function readReferrals() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(REFERRALS_FILE, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { return []; }
+}
+
+function writeReferrals(referrals) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(REFERRALS_FILE, JSON.stringify(referrals, null, 2), 'utf8');
+}
+
 function readPoll() {
   try {
     const parsed = JSON.parse(fs.readFileSync(POLL_FILE, 'utf8'));
@@ -181,6 +194,31 @@ const server = http.createServer(async (request, response) => {
   if (request.method === 'OPTIONS') {
     response.writeHead(204);
     return response.end();
+  }
+
+  if (url.pathname === '/api/referrals') {
+    const isValidId = (value) => /^[A-Za-z0-9_-]{8,80}$/.test(value);
+    if (request.method === 'GET') {
+      const referrerId = String(url.searchParams.get('referrerId') || '');
+      if (!isValidId(referrerId)) return sendJson(response, 400, { error: 'Invalid referrer ID' });
+      return sendJson(response, 200, { count: readReferrals().filter((entry) => entry.referrerId === referrerId).length });
+    }
+    if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
+    try {
+      const body = await readBody(request);
+      const referrerId = String(body.referrerId || '');
+      const visitorId = String(body.visitorId || '');
+      if (!isValidId(referrerId) || !isValidId(visitorId)) return sendJson(response, 400, { error: 'Invalid referral IDs' });
+      const referrals = readReferrals();
+      if (referrerId === visitorId) return sendJson(response, 200, { ok: true, selfReferral: true, count: referrals.filter((entry) => entry.referrerId === referrerId).length });
+      const visitorHash = crypto.createHash('sha256').update(visitorId).digest('hex');
+      const existing = referrals.find((entry) => entry.visitorHash === visitorHash);
+      if (!existing) {
+        referrals.push({ referrerId, visitorHash, date: new Date().toISOString() });
+        writeReferrals(referrals);
+      }
+      return sendJson(response, existing ? 200 : 201, { ok: true, alreadyReferred: Boolean(existing), count: referrals.filter((entry) => entry.referrerId === referrerId).length });
+    } catch (error) { return sendJson(response, 400, { error: error.message || 'Invalid referral' }); }
   }
 
   if (url.pathname === '/api/poll') {

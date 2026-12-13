@@ -145,6 +145,14 @@
     .ios-glass-track.locked .ios-glass-btn {
       cursor: not-allowed;
     }
+    #leaderboardProfilePanel.profile-setup-overlay {
+      position: fixed; inset: 0; z-index: 140; margin: 0; padding: 1rem;
+      display: flex; align-items: center; justify-content: center;
+      background: rgb(0 0 0 / 82%); backdrop-filter: blur(5px);
+    }
+    #leaderboardProfilePanel.profile-setup-overlay #leaderboardProfileCard {
+      width: min(100%, 34rem); max-height: 90dvh; overflow-y: auto;
+    }
   </style>
 </head>
 <body class="h-screen h-[100dvh] flex flex-col overflow-hidden selection:bg-lime-400 selection:text-slate-950">
@@ -154,12 +162,31 @@
       <div class="flex items-start justify-between gap-3"><div><p class="text-[8px] tracking-[0.2em] text-lime-300">COMMUNITY POLL</p><h2 id="gamePollTitle" class="font-mono-retro text-[12px] sm:text-sm leading-relaxed text-white mt-3">Which game are you looking forward to?</h2></div><button type="button" onclick="closeGamePoll()" aria-label="Close poll" class="w-8 h-8 shrink-0 rounded-lg border border-slate-700 text-slate-400 hover:text-white hover:border-slate-500">×</button></div>
       <p class="text-[8px] text-slate-400 mt-2">Vote for the next game!</p>
       <p class="text-[8px] text-slate-500 mt-1">Voting ends January 12, 2027.</p>
+      <p class="text-[8px] text-slate-500 mt-1">Voting ends January 12, 2027.</p>
       <div id="gamePollOptions" class="grid gap-2 mt-5">
         <button type="button" onclick="submitGamePoll('pacman')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">PAC-MAN</button>
         <button type="button" onclick="submitGamePoll('galaga')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">GALAGA</button>
         <button type="button" onclick="submitGamePoll('pinball')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">PINBALL</button>
       </div>
       <p id="gamePollStatus" aria-live="polite" class="text-[8px] text-slate-400 mt-4">Choose one option.</p>
+    </section>
+  </div>
+
+  <div id="referralModal" class="hidden fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="referralTitle">
+    <section class="w-full max-w-md rounded-3xl border border-lime-400/40 bg-slate-950 p-5 sm:p-7 shadow-2xl shadow-lime-950/40">
+      <div class="flex items-start justify-between gap-3">
+        <div><p class="text-[8px] tracking-[0.2em] text-lime-300">PIXEL BOY COMMUNITY</p><h2 id="referralTitle" class="font-mono-retro text-[12px] sm:text-sm leading-relaxed text-white mt-3">INVITE A FRIEND</h2></div>
+        <button type="button" onclick="closeReferralModal()" aria-label="Close referral invite" class="w-8 h-8 shrink-0 rounded-lg border border-slate-700 text-slate-400 hover:text-white hover:border-slate-500">×</button>
+      </div>
+      <p id="referralMessage" class="text-[8px] leading-relaxed text-slate-400 mt-3">Share your personal link. Friends who open it will be counted as your referrals.</p>
+      <label for="referralLink" class="block text-[7px] tracking-wider text-slate-500 mt-5 mb-2">YOUR INVITE LINK</label>
+      <div class="flex gap-2">
+        <input id="referralLink" readonly class="min-w-0 flex-1 px-3 py-3 rounded-xl bg-slate-900 border border-slate-700 text-[8px] text-white focus:outline-none focus:border-lime-400" />
+        <button type="button" onclick="copyReferralLink()" class="px-3 py-2 rounded-xl bg-[#9bc700] hover:bg-[#aee000] text-[8px] font-bold text-[#182100]">COPY</button>
+      </div>
+      <p id="referralCount" class="font-mono-retro text-[8px] text-lime-300 mt-4">FRIENDS JOINED: 0</p>
+      <p id="referralStatus" aria-live="polite" class="text-[7px] text-slate-500 mt-2">Invite friends to join Pixel Boy.</p>
+      <button type="button" onclick="closeReferralModal()" class="w-full mt-5 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-[8px] text-slate-200">START PLAYING</button>
     </section>
   </div>
 
@@ -218,6 +245,8 @@
           onclick="switchTab('leaderboard', true)"
           class="px-1.5 sm:px-2 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[8px] sm:text-[9px] text-lime-300 transition cursor-pointer"
         ><span class="hidden sm:inline">Leaderboard</span><span class="sm:hidden">LB</span></button>
+
+        <button type="button" onclick="openReferralModal()" title="Invite friends" class="px-1.5 sm:px-2 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[8px] sm:text-[9px] text-lime-300 transition cursor-pointer"><span class="hidden sm:inline">Invite</span><span class="sm:hidden">+</span></button>
 
         <button
           id="tabShopBtn"
@@ -285,8 +314,8 @@
   </header>
 
   <!-- Основной контент сайта: Игры -->
-  <main id="gameView" class="relative z-10 flex-1 min-h-0 w-full max-w-[1280px] mx-auto px-3 sm:px-5 py-2 sm:py-3 flex items-center justify-center overflow-hidden">
-    <div class="w-full h-full max-h-full flex flex-col lg:flex-row items-center justify-center gap-3 sm:gap-5">
+  <main id="gameView" class="relative z-10 flex-1 min-h-0 w-full max-w-none mx-auto px-2 sm:px-3 py-2 sm:py-3 flex items-center justify-center overflow-hidden>
+    <div class="w-full h-full max-h-full flex flex-col lg:flex-row items-center justify-center gap-3 sm:gap-4 lg:justify-between>
 
       <!-- Левая колонка: Лидерборд активной игры -->
       <aside id="leftLeaderboardAside" class="w-full max-w-[640px] lg:w-64 shrink-0 order-2 lg:order-1">
@@ -302,7 +331,7 @@
       </aside>
 
       <!-- Центральный блок: Табло + Игровой ЖК-экран -->
-      <div class="w-full max-w-[min(640px,calc((100dvh-10.5rem)*100/68))] flex-1 min-h-0 flex flex-col items-center justify-center gap-2 order-1 lg:order-2">
+      <div class="w-full max-w-[min(680px,calc((100dvh-10.5rem)*100/68))] flex-1 min-h-0 flex flex-col items-center justify-center gap-2 order-1 lg:order-2">
         <div class="lcd-bezel w-full p-2 rounded-2xl border border-slate-700/70 shrink-0">
           <div class="flex items-center justify-between gap-2 mb-1 px-1">
             <div class="flex items-center gap-2">
@@ -392,20 +421,22 @@
           <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
         </button>
       </div>
-      <div id="leaderboardProfilePanel" class="hidden my-4 p-4 sm:p-5 rounded-2xl bg-slate-950/75 border border-lime-400/30">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-3"><h3 class="font-mono-retro text-[9px] text-white">EDIT PROFILE</h3><button type="button" onclick="toggleLeaderboardProfile(false)" class="text-[8px] text-slate-400 hover:text-white cursor-pointer">CLOSE</button></div>
-        <div class="flex flex-col items-center gap-3 py-4">
-          <img id="profileAvatarPreview" class="hidden w-20 h-20 rounded-2xl object-cover border-2 border-lime-400/70" alt="Avatar preview" />
-          <div id="profileAvatarFallback" class="w-20 h-20 rounded-2xl bg-slate-900 border-2 border-lime-400/50 flex items-center justify-center text-2xl text-lime-300">P</div>
-          <label for="profileAvatarFile" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[8px] text-lime-300 cursor-pointer">CHOOSE AVATAR</label>
-          <input id="profileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+      <div id="leaderboardProfilePanel" class="hidden my-4">
+        <div id="leaderboardProfileCard" class="p-4 sm:p-5 rounded-2xl bg-slate-950/95 border border-lime-400/30">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3"><h3 id="profilePanelTitle" class="font-mono-retro text-[9px] text-white">EDIT PROFILE</h3><button type="button" onclick="cancelLeaderboardProfileEdit()" class="text-[8px] text-slate-400 hover:text-white cursor-pointer">CLOSE</button></div>
+          <div class="flex flex-col items-center gap-3 py-4">
+            <img id="profileAvatarPreview" class="hidden w-20 h-20 rounded-2xl object-cover border-2 border-lime-400/70" alt="Avatar preview" />
+            <div id="profileAvatarFallback" class="w-20 h-20 rounded-2xl bg-slate-900 border-2 border-lime-400/50 flex items-center justify-center text-2xl text-lime-300">P</div>
+            <label for="profileAvatarFile" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[8px] text-lime-300 cursor-pointer">CHOOSE AVATAR (OPTIONAL)</label>
+            <input id="profileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+          </div>
+          <form id="profileForm" class="space-y-3">
+            <label for="profileNameInput" class="block text-[8px] text-slate-400">PLAYER NAME</label>
+            <input id="profileNameInput" required maxlength="16" autocomplete="nickname" placeholder="Enter your name" class="w-full px-3 py-3 rounded-xl bg-slate-900 border border-slate-700 text-[10px] text-white placeholder-slate-600 focus:outline-none focus:border-lime-400" />
+            <button type="submit" class="w-full px-4 py-3 rounded-xl bg-[#9bc700] hover:bg-[#aee000] text-[9px] text-[#182100] cursor-pointer">SAVE PROFILE</button>
+          </form>
+          <p class="text-[7px] text-slate-500 mt-3 text-center">A player name is required. An avatar is optional.</p>
         </div>
-        <form id="profileForm" class="space-y-3">
-          <label for="profileNameInput" class="block text-[8px] text-slate-400">PLAYER NAME</label>
-          <input id="profileNameInput" maxlength="16" autocomplete="nickname" placeholder="Enter your name" class="w-full px-3 py-3 rounded-xl bg-slate-900 border border-slate-700 text-[10px] text-white placeholder-slate-600 focus:outline-none focus:border-lime-400" />
-          <button type="submit" class="w-full px-4 py-3 rounded-xl bg-[#9bc700] hover:bg-[#aee000] text-[9px] text-[#182100] cursor-pointer">SAVE PROFILE</button>
-        </form>
-        <p class="text-[7px] text-slate-500 mt-3 text-center">Your name and avatar appear next to your leaderboard scores.</p>
       </div>
       <div id="leaderboardChampion" class="my-5"></div>
       <h3 class="font-mono-retro text-[9px] text-lime-300 mb-3">TOP SCORES</h3>
@@ -593,6 +624,9 @@
     const PLAYER_PROFILE_KEY = 'pixelboy_profile_v1';
     const ADMIN_TOKEN_KEY = 'pixelboy_admin_token_v1';
     const GAME_POLL_STATE_KEY = 'pixelboy_game_poll_state_v1';
+    const GAME_POLL_TRIGGERED_KEY = 'pixelboy_poll_after_snake_v1';
+    const REFERRAL_MODAL_STATE_KEY = 'pixelboy_referral_modal_v1';
+    let pendingLeaderboardAfterProfile = false;
     const GAME_POLL_VOTER_KEY = 'pixelboy_game_poll_voter_v1';
     const GAME_POLL_OPTIONS = { pacman: 'PAC-MAN', galaga: 'GALAGA', pinball: 'PINBALL' };
     // The cutoff is midnight after January 12 in Kyiv (UTC+2).
@@ -1628,6 +1662,8 @@
         if (tabTetrisBtn) tabTetrisBtn.className = inactiveBtnClass;
         updateSettingsUI();
       } else if (tabName === 'leaderboard') {
+        const needsProfileSetup = getPlayerProfile().name === 'Player';
+        if (needsProfileSetup) pendingLeaderboardAfterProfile = true;
         if (gameState === 'PLAYING') { gameState = 'PAUSED'; updateStatusUI(); }
         [gameView, shopView, settingsView].forEach((view) => view?.classList.add('hidden'));
         leaderboardView?.classList.remove('hidden');
@@ -1637,6 +1673,7 @@
         if (tabTetrisBtn) tabTetrisBtn.className = inactiveBtnClass;
         if (tabLeaderboardBtn) tabLeaderboardBtn.className = activeLeaderboardClass;
         renderLeaderboardPage();
+        if (needsProfileSetup) window.toggleLeaderboardProfile(true);
       } else {
         if (isPreviewListening) {
           isPreviewListening = false;
@@ -1934,7 +1971,17 @@
       if (!panel) return;
       const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
       panel.classList.toggle('hidden', !shouldOpen);
+      panel.classList.toggle('profile-setup-overlay', shouldOpen && pendingLeaderboardAfterProfile);
+      const title = document.getElementById('profilePanelTitle');
+      if (title) title.textContent = pendingLeaderboardAfterProfile ? 'CREATE YOUR PROFILE' : 'EDIT PROFILE';
       if (shouldOpen) loadProfileForm();
+    };
+
+    window.cancelLeaderboardProfileEdit = function () {
+      const cancelSetup = pendingLeaderboardAfterProfile;
+      pendingLeaderboardAfterProfile = false;
+      window.toggleLeaderboardProfile(false);
+      if (cancelSetup) window.switchTab('snake');
     };
 
     function loadProfileForm() {
@@ -2641,6 +2688,7 @@
       updateStatusUI();
       playGameOverSound();
       drawFrame();
+      if (playMode !== 'tetris') initializeGamePoll();
     }
 
     window.startGame = function (initialDir = null) {
@@ -3436,6 +3484,10 @@
 
       if (e.target instanceof HTMLElement && (e.target.matches('input, textarea, select') || e.target.isContentEditable)) return;
 
+      const blockingModalOpen = ['referralModal', 'gamePollModal'].some((id) => !document.getElementById(id)?.classList.contains('hidden'))
+        || document.getElementById('leaderboardProfilePanel')?.classList.contains('profile-setup-overlay');
+      if (blockingModalOpen) return;
+
       if (e.code === 'Enter') {
         const gameView = document.getElementById('gameView');
         const activeElement = document.activeElement;
@@ -3641,8 +3693,84 @@
       if (activeColorPreviewMode) renderShopColorPreviews();
     });
 
+    function buildReferralUrl(profileId) {
+      const url = new URL(window.location.pathname, window.location.origin);
+      const apiOverride = new URLSearchParams(window.location.search).get('api');
+      if (apiOverride) url.searchParams.set('api', apiOverride);
+      url.searchParams.set('ref', profileId);
+      return url.toString();
+    }
+
+    async function refreshReferralCount() {
+      const profile = getPlayerProfile();
+      const count = document.getElementById('referralCount');
+      if (!count) return;
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/referrals?referrerId=${encodeURIComponent(profile.id)}`);
+        const result = await response.json();
+        if (response.ok) count.textContent = `FRIENDS JOINED: ${Number(result.count || 0)}`;
+      } catch (e) {}
+    }
+
+    async function registerReferralVisit(referrerId) {
+      const visitorId = getPlayerProfile().id;
+      if (!referrerId || referrerId === visitorId || !/^[A-Za-z0-9_-]{8,80}$/.test(referrerId)) return;
+      try {
+        await fetch(`${API_BASE_URL}/api/referrals`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ referrerId, visitorId })
+        });
+      } catch (e) {}
+    }
+
+    function initializeReferralProgram() {
+      const profile = getPlayerProfile();
+      const link = document.getElementById('referralLink');
+      if (link) link.value = buildReferralUrl(profile.id);
+      const incomingRef = new URLSearchParams(window.location.search).get('ref') || '';
+      const message = document.getElementById('referralMessage');
+      if (incomingRef && incomingRef !== profile.id && message) message.textContent = 'A friend invited you to Pixel Boy. You can share your own link with more friends.';
+      registerReferralVisit(incomingRef);
+      refreshReferralCount();
+      try {
+        if (sessionStorage.getItem(REFERRAL_MODAL_STATE_KEY)) return;
+        sessionStorage.setItem(REFERRAL_MODAL_STATE_KEY, 'seen');
+      } catch (e) {}
+      document.getElementById('referralModal')?.classList.remove('hidden');
+    }
+
+    window.openReferralModal = function () {
+      document.getElementById('referralModal')?.classList.remove('hidden');
+      refreshReferralCount();
+    };
+
+    window.closeReferralModal = function () {
+      try { sessionStorage.setItem(REFERRAL_MODAL_STATE_KEY, 'seen'); } catch (e) {}
+      document.getElementById('referralModal')?.classList.add('hidden');
+    };
+
+    window.copyReferralLink = async function () {
+      const link = document.getElementById('referralLink');
+      const status = document.getElementById('referralStatus');
+      if (!link || !status) return;
+      try {
+        await navigator.clipboard.writeText(link.value);
+        status.textContent = 'Invite link copied. Send it to a friend!';
+      } catch (e) {
+        link.focus();
+        link.select();
+        const copied = document.execCommand('copy');
+        status.textContent = copied ? 'Invite link copied. Send it to a friend!' : 'Select and copy the link above.';
+      }
+    };
+
     function initializeGamePoll() {
-      try { if (localStorage.getItem(GAME_POLL_STATE_KEY)) return; } catch (e) {}
+      try {
+        if (localStorage.getItem(GAME_POLL_STATE_KEY) === 'voted') return;
+        if (localStorage.getItem(GAME_POLL_TRIGGERED_KEY)) return;
+        localStorage.setItem(GAME_POLL_TRIGGERED_KEY, 'shown');
+      } catch (e) {}
       if (Date.now() >= GAME_POLL_ENDS_AT) {
         document.querySelectorAll('#gamePollOptions button').forEach((button) => { button.disabled = true; button.classList.add('opacity-60'); });
         const status = document.getElementById('gamePollStatus');
@@ -3695,18 +3823,23 @@
     };
 
     window.onload = function () {
-      initializeGamePoll();
       const initialProfile = getPlayerProfile();
       storePlayerProfile(initialProfile);
+      initializeReferralProgram();
       if (initialProfile.avatar || initialProfile.name !== 'Player') syncPlayerProfile(initialProfile.name).catch((error) => showToast(error.message || 'Profile sync failed'));
       document.getElementById('profileForm')?.addEventListener('submit', (event) => {
         event.preventDefault();
         const oldProfile = getPlayerProfile();
-        const profile = { ...oldProfile, name: (document.getElementById('profileNameInput')?.value || '').trim().slice(0, 16) || 'Player' };
+        const name = (document.getElementById('profileNameInput')?.value || '').trim().slice(0, 16);
+        if (!name) { document.getElementById('profileNameInput')?.reportValidity(); return; }
+        const openLeaderboardAfterSave = pendingLeaderboardAfterProfile;
+        const profile = { ...oldProfile, name };
         storePlayerProfile(profile);
         syncPlayerProfile(oldProfile.name).then(() => {
+          pendingLeaderboardAfterProfile = false;
           window.toggleLeaderboardProfile(false);
           showToast('Profile saved');
+          if (openLeaderboardAfterSave) window.switchTab('leaderboard', true);
         }).catch((error) => {
           storePlayerProfile(oldProfile);
           showToast(error.message === 'This player name is already taken' ? 'That player name is already taken' : error.message || 'Could not save profile');
