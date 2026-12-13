@@ -1,5 +1,6 @@
 const MODES = new Set(['snake', 'tetris']);
 const POLL_OPTIONS = new Set(['pacman', 'galaga', 'pinball']);
+const POLL_ENDS_AT = Date.parse('2027-01-12T22:00:00Z');
 const submissionTimes = new Map();
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
@@ -178,6 +179,7 @@ export async function onRequest({ request, env }) {
     if (url.pathname === '/api/poll') {
       if (request.method === 'GET') return json({ error: 'Poll results are admin-only' }, 403);
       if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+      if (Date.now() >= POLL_ENDS_AT) return json({ error: 'Voting is closed' }, 410);
       const input = await body(request);
       const option = String(input.option || '');
       const voterId = String(input.voterId || '').slice(0, 80);

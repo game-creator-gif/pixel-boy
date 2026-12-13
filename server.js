@@ -14,6 +14,7 @@ const PROFILES_FILE = path.join(DATA_DIR, 'profiles.json');
 const POLL_FILE = path.join(DATA_DIR, 'poll.json');
 const MODES = new Set(['snake', 'tetris']);
 const POLL_OPTIONS = new Set(['pacman', 'galaga', 'pinball']);
+const POLL_ENDS_AT = Date.parse('2027-01-12T22:00:00Z');
 const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || 'https://game-creator-gif.github.io').split(',').map((origin) => origin.trim()).filter(Boolean));
 const submissionTimes = new Map();
 const adminTokens = new Map();
@@ -185,6 +186,7 @@ const server = http.createServer(async (request, response) => {
   if (url.pathname === '/api/poll') {
     if (request.method === 'GET') return sendJson(response, 403, { error: 'Poll results are admin-only' });
     if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
+    if (Date.now() >= POLL_ENDS_AT) return sendJson(response, 410, { error: 'Voting is closed' });
     try {
       const body = await readBody(request);
       const option = String(body.option || '');
