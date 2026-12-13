@@ -2,6 +2,7 @@ const MODES = new Set(['snake', 'tetris']);
 const POLL_OPTIONS = new Set(['pacman', 'galaga', 'pinball']);
 const POLL_ENDS_AT = Date.parse('2027-01-12T22:00:00Z');
 const submissionTimes = new Map();
+let referralTableReady = false;
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status,
@@ -22,6 +23,29 @@ async function state(db, key, fallback) {
 async function saveState(db, key, value) {
   await db.prepare('INSERT INTO app_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
     .bind(key, JSON.stringify(value)).run();
+}
+
+async function ensureReferralTable(db) {
+  if (referralTableReady) return;
+  await db.prepare('CREATE TABLE IF NOT EXISTS referrals (visitor_hash TEXT PRIMARY KEY, referrer_id TEXT NOT NULL, created_at TEXT NOT NULL, claimed_at TEXT)').run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS referrals_referrer_idx ON referrals(referrer_id, claimed_at)').run();
+  if (!(await state(db, 'referralsTableMigrated', false))) {
+    const legacy = await state(db, 'referrals', []);
+    for (const entry of legacy) {
+      if (!entry || !/^[A-Za-z0-9-]{16,64}$/.test(String(entry.referrerId || '')) || !/^[a-f0-9]{64}$/.test(String(entry.visitorHash || ''))) continue;
+      await db.prepare('INSERT OR IGNORE INTO referrals (visitor_hash, referrer_id, created_at, claimed_at) VALUES (?, ?, ?, ?)')
+        .bind(entry.visitorHash, entry.referrerId, entry.date || new Date().toISOString(), entry.claimedAt || null).run();
+    }
+    await saveState(db, 'referralsTableMigrated', true);
+  }
+  referralTableReady = true;
+}
+
+async function validStoredProfileSecret(db, profileId, secret) {
+  if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId) || !/^[A-Za-z0-9-]{32,80}$/.test(secret)) return false;
+  const profiles = await state(db, 'profiles', {});
+  const expected = profiles[profileId]?.secretHash;
+  return Boolean(expected) && expected === await hash(secret);
 }
 
 async function readScores(db) {
@@ -176,31 +200,44 @@ export async function onRequest({ request, env }) {
       return json({ ok: true });
     }
 
+    if (url.pathname === '/api/referrals/claim') {
+      if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+      if (limited(request)) return json({ error: 'Too many requests; try again in a minute' }, 429);
+      const input = await body(request);
+      const profileId = String(input.profileId || '');
+      const secret = String(input.secret || '');
+      if (!(await validStoredProfileSecret(db, profileId, secret))) return json({ error: 'Profile verification failed' }, 403);
+      await ensureReferralTable(db);
+      const claimed = await db.prepare('UPDATE referrals SET claimed_at = ? WHERE referrer_id = ? AND claimed_at IS NULL RETURNING visitor_hash')
+        .bind(new Date().toISOString(), profileId).all();
+      const count = claimed.results.length;
+      return json({ claimed: count, reward: count * 1000 });
+    }
+
     if (url.pathname === '/api/referrals') {
-      const isValidId = (value) => /^[A-Za-z0-9_-]{8,80}$/.test(value);
+      const isValidId = (value) => /^[A-Za-z0-9-]{16,64}$/.test(value);
       if (request.method === 'GET') {
         const referrerId = String(url.searchParams.get('referrerId') || '');
         if (!isValidId(referrerId)) return json({ error: 'Invalid referrer ID' }, 400);
-        const referrals = await state(db, 'referrals', []);
-        return json({ count: referrals.filter((entry) => entry.referrerId === referrerId).length });
+        await ensureReferralTable(db);
+        const row = await db.prepare('SELECT COUNT(*) AS count FROM referrals WHERE referrer_id = ?').bind(referrerId).first();
+        return json({ count: Number(row?.count || 0) });
       }
       if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
       if (limited(request)) return json({ error: 'Too many requests; try again in a minute' }, 429);
       const input = await body(request);
       const referrerId = String(input.referrerId || '');
       const visitorId = String(input.visitorId || '');
+      const visitorSecret = String(input.visitorSecret || '');
       if (!isValidId(referrerId) || !isValidId(visitorId)) return json({ error: 'Invalid referral IDs' }, 400);
-      const referrals = await state(db, 'referrals', []);
-      if (referrerId === visitorId) {
-        return json({ ok: true, selfReferral: true, count: referrals.filter((entry) => entry.referrerId === referrerId).length });
-      }
+      if (referrerId === visitorId) return json({ ok: true, selfReferral: true }, 200);
+      if (!(await validStoredProfileSecret(db, visitorId, visitorSecret))) return json({ error: 'Create a player profile before this referral counts' }, 403);
+      await ensureReferralTable(db);
       const visitorHash = await hash(visitorId);
-      const existing = referrals.find((entry) => entry.visitorHash === visitorHash);
-      if (!existing) {
-        referrals.push({ referrerId, visitorHash, date: new Date().toISOString() });
-        await saveState(db, 'referrals', referrals);
-      }
-      return json({ ok: true, alreadyReferred: Boolean(existing), count: referrals.filter((entry) => entry.referrerId === referrerId).length }, existing ? 200 : 201);
+      const result = await db.prepare('INSERT OR IGNORE INTO referrals (visitor_hash, referrer_id, created_at) VALUES (?, ?, ?)')
+        .bind(visitorHash, referrerId, new Date().toISOString()).run();
+      const row = await db.prepare('SELECT COUNT(*) AS count FROM referrals WHERE referrer_id = ?').bind(referrerId).first();
+      return json({ ok: true, alreadyReferred: !result.meta.changes, count: Number(row?.count || 0) }, result.meta.changes ? 201 : 200);
     }
 
     if (url.pathname === '/api/poll') {
