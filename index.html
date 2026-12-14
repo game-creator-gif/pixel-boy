@@ -724,7 +724,8 @@
     const PLAYER_PROFILE_KEY = 'pixelboy_profile_v1';
     const ADMIN_TOKEN_KEY = 'pixelboy_admin_token_v1';
     const GAME_POLL_STATE_KEY = 'pixelboy_game_poll_state_v1';
-    const GAME_POLL_TRIGGERED_KEY = 'pixelboy_poll_after_snake_v1';
+    const GAME_POLL_TRIGGERED_KEY = 'pixelboy_poll_after_two_games_v2';
+    const COMPLETED_GAMES_KEY = 'pixelboy_completed_games_v1';
     const REFERRAL_PENDING_KEY = 'pixelboy_pending_referrer_v1';
     let pendingLeaderboardAfterProfile = false;
     let referralClaimInProgress = false;
@@ -2085,7 +2086,7 @@
       const cancelSetup = pendingLeaderboardAfterProfile;
       pendingLeaderboardAfterProfile = false;
       window.toggleLeaderboardProfile(false);
-      if (cancelSetup) window.switchTab('snake');
+      if (cancelSetup) window.switchTab(playMode);
     };
 
     function loadProfileForm() {
@@ -2851,6 +2852,7 @@
     }
 
     function triggerGameOver() {
+      if (gameState === 'GAMEOVER') return;
       gameState = 'GAMEOVER';
       speedLocked = false;
       updateLevelButtons();
@@ -2872,7 +2874,7 @@
       updateStatusUI();
       playGameOverSound();
       drawFrame();
-      if (playMode !== 'tetris') initializeGamePoll();
+      handleCompletedGamePrompts();
     }
 
     window.startGame = function (initialDir = null) {
@@ -3992,6 +3994,20 @@
         showToast('Could not copy the invite link.');
       }
     };
+
+    function handleCompletedGamePrompts() {
+      let completedGames = 0;
+      try {
+        completedGames = Math.max(0, Number(localStorage.getItem(COMPLETED_GAMES_KEY)) || 0) + 1;
+        localStorage.setItem(COMPLETED_GAMES_KEY, String(completedGames));
+      } catch (e) { completedGames = 1; }
+
+      if (completedGames === 1 && getPlayerProfile().name === 'Player') {
+        pendingLeaderboardAfterProfile = true;
+        window.switchTab('leaderboard', true);
+      }
+      if (completedGames >= 2) initializeGamePoll();
+    }
 
     function initializeGamePoll() {
       try {
