@@ -308,7 +308,7 @@
           <div class="flex items-center justify-between mb-2 px-1">
             <div class="flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-[#9bc700]"></span>
-              <span id="leftLeaderboardTitle" class="font-mono-retro text-[8px] sm:text-[9px] tracking-wider text-slate-200 uppercase">TOP 5 SNAKE</span>
+              <span id="leftLeaderboardTitle" class="font-mono-retro text-[8px] sm:text-[9px] tracking-wider text-slate-200 uppercase">TOP 3 SNAKE</span>
             </div>
           </div>
           <div id="leftLeaderboardList" class="w-full"></div>
@@ -378,7 +378,7 @@
           <div class="flex items-center justify-between mb-2 px-1">
             <div class="flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-[#9bc700]"></span>
-              <span id="rightLeaderboardTitle" class="font-mono-retro text-[8px] sm:text-[9px] tracking-wider text-slate-200 uppercase">TOP 5 TETRIS</span>
+              <span id="rightLeaderboardTitle" class="font-mono-retro text-[8px] sm:text-[9px] tracking-wider text-slate-200 uppercase">TOP 3 TETRIS</span>
             </div>
           </div>
           <div id="rightLeaderboardList" class="w-full"></div>
@@ -1834,7 +1834,7 @@
         const rawSnake = localStorage.getItem(SNAKE_LB_KEY);
         const parsedSnake = rawSnake ? JSON.parse(rawSnake) : [];
         if (Array.isArray(parsedSnake)) {
-          snakeTopScores = parsedSnake.filter((item) => item && typeof item.score === 'number' && item.score > 0).slice(0, 5);
+          snakeTopScores = parsedSnake.filter((item) => item && typeof item.score === 'number' && item.score > 0).slice(0, 3);
         }
       } catch (e) {
         snakeTopScores = [];
@@ -1847,7 +1847,7 @@
         const rawTetris = localStorage.getItem(TETRIS_LB_KEY);
         const parsedTetris = rawTetris ? JSON.parse(rawTetris) : [];
         if (Array.isArray(parsedTetris)) {
-          tetrisTopScores = parsedTetris.filter((item) => item && typeof item.score === 'number' && item.score > 0).slice(0, 5);
+          tetrisTopScores = parsedTetris.filter((item) => item && typeof item.score === 'number' && item.score > 0).slice(0, 3);
         }
       } catch (e) {
         tetrisTopScores = [];
@@ -1864,14 +1864,14 @@
       if (mode === 'tetris') {
         tetrisTopScores.push({ score: newScore, meta: metaVal || 1 });
         tetrisTopScores.sort((a, b) => b.score - a.score || b.meta - a.meta);
-        tetrisTopScores = tetrisTopScores.slice(0, 5);
+        tetrisTopScores = tetrisTopScores.slice(0, 3);
         try {
           localStorage.setItem(TETRIS_LB_KEY, JSON.stringify(tetrisTopScores));
         } catch (e) {}
       } else {
         snakeTopScores.push({ score: newScore, meta: metaVal || 5 });
         snakeTopScores.sort((a, b) => b.score - a.score || b.meta - a.meta);
-        snakeTopScores = snakeTopScores.slice(0, 5);
+        snakeTopScores = snakeTopScores.slice(0, 3);
         try {
           localStorage.setItem(SNAKE_LB_KEY, JSON.stringify(snakeTopScores));
         } catch (e) {}
@@ -2097,7 +2097,7 @@
     };
 
     function buildLeaderboardBarsHtml(scoresList, mode) {
-      const slots = [0, 1, 2, 3, 4];
+      const slots = [0, 1, 2];
       const maxScore = Math.max(1, ...scoresList.map((item) => item.score || 0));
 
       const barThemes = [
@@ -2124,16 +2124,6 @@
           barBorder: 'border-[#9bc700]/35',
           barGlow: '',
           scoreColor: 'text-slate-300'
-        },
-        {
-          rank: '4', rankColor: 'text-sky-300',
-          barFill: 'bg-gradient-to-t from-[#164e63] via-[#0891b2] to-[#67e8f9]',
-          barBorder: 'border-cyan-300/45', barGlow: '', scoreColor: 'text-slate-300'
-        },
-        {
-          rank: '5', rankColor: 'text-violet-300',
-          barFill: 'bg-gradient-to-t from-[#4c1d95] via-[#7c3aed] to-[#c4b5fd]',
-          barBorder: 'border-violet-300/45', barGlow: '', scoreColor: 'text-slate-300'
         }
       ];
 
@@ -2206,10 +2196,10 @@
       const leftMode = playMode === 'tetris' ? 'tetris' : 'snake';
       const rightMode = playMode === 'tetris' ? 'snake' : 'tetris';
 
-      if (leftTitle) leftTitle.textContent = leftMode === 'tetris' ? 'TOP 5 TETRIS' : 'TOP 5 SNAKE';
+      if (leftTitle) leftTitle.textContent = leftMode === 'tetris' ? 'TOP 3 TETRIS' : 'TOP 3 SNAKE';
       if (leftList) leftList.innerHTML = buildLeaderboardBarsHtml(leftMode === 'tetris' ? tetrisTopScores : snakeTopScores, leftMode);
 
-      if (rightTitle) rightTitle.textContent = rightMode === 'tetris' ? 'TOP 5 TETRIS' : 'TOP 5 SNAKE';
+      if (rightTitle) rightTitle.textContent = rightMode === 'tetris' ? 'TOP 3 TETRIS' : 'TOP 3 SNAKE';
       if (rightList) rightList.innerHTML = buildLeaderboardBarsHtml(rightMode === 'tetris' ? tetrisTopScores : snakeTopScores, rightMode);
     }
 
