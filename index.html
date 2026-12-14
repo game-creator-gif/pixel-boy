@@ -2900,7 +2900,7 @@
         const response = await fetch(`${API_BASE_URL}/api/scores/session`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: runMode, profileId: profile.id, secret: profile.secret, name: profile.name })
+          body: JSON.stringify({ mode: runMode, profileId: profile.id, secret: profile.secret, name: profile.name, level: speedLevel })
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Score verification unavailable');
