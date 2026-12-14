@@ -2238,7 +2238,7 @@
         saveShopState();
         status.textContent = 'Message sent! 1,000 Total Coins spent.';
         showToast('Message sent • −1,000 Total Coins');
-        setTimeout(() => window.closePlayerMessage(), 900);
+        window.closePlayerMessage();
       } catch (error) {
         status.textContent = error.message || 'Could not send message';
       } finally {
