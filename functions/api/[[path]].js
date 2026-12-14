@@ -44,21 +44,25 @@ async function ensureReferralTable(db) {
 
 async function ensureScoreSessionTable(db) {
   if (scoreSessionTableReady) return;
-  await db.prepare('CREATE TABLE IF NOT EXISTS score_sessions (run_id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, mode TEXT NOT NULL, started_at INTEGER NOT NULL, used_at INTEGER)').run();
+  await db.prepare('CREATE TABLE IF NOT EXISTS score_sessions (run_id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, mode TEXT NOT NULL, started_at INTEGER NOT NULL, start_level INTEGER NOT NULL DEFAULT 1, used_at INTEGER)').run();
+  const columns = await db.prepare('PRAGMA table_info(score_sessions)').all();
+  if (!columns.results.some((column) => column.name === 'start_level')) {
+    await db.prepare('ALTER TABLE score_sessions ADD COLUMN start_level INTEGER NOT NULL DEFAULT 1').run();
+  }
   await db.prepare('CREATE INDEX IF NOT EXISTS score_sessions_profile_idx ON score_sessions(profile_id, mode, started_at)').run();
   scoreSessionTableReady = true;
 }
 
-function scoreWithinRunLimits(mode, score, meta, elapsedMs) {
+function scoreWithinRunLimits(mode, score, meta, elapsedMs, startLevel) {
   if (elapsedMs < 1000 || elapsedMs > 6 * 60 * 60 * 1000) return false;
   if (mode === 'snake') {
-    if (meta < 1 || meta > 9) return false;
+    if (meta < 1 || meta > 9 || meta !== startLevel) return false;
     const stepMs = Math.max(45, 225 - (meta - 1) * 21);
     const maximum = Math.min(3000, Math.floor(elapsedMs / stepMs) * 10 + 10);
     return score <= maximum;
   }
-  if (meta < 1 || meta > 999) return false;
-  const maximum = Math.min(1_000_000_000, meta * meta * 2000 + 5000);
+  if (meta < startLevel || meta > Math.min(999, startLevel + Math.floor(elapsedMs / 1000) + 1)) return false;
+  const maximum = Math.min(1_000_000_000, meta * meta * 2000 + 5000, 5000 + Math.floor(elapsedMs / 1000) * 3000);
   return score <= maximum;
 }
 
@@ -408,15 +412,16 @@ export async function onRequest({ request, env }) {
       const profileId = String(input.profileId || '');
       const secret = String(input.secret || '');
       const name = cleanName(input.name);
-      if (!MODES.has(mode) || !/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return json({ error: 'Invalid score session' }, 400);
+      const startLevel = Number(input.level);
+      if (!MODES.has(mode) || !/^[A-Za-z0-9-]{16,64}$/.test(profileId) || !Number.isInteger(startLevel) || startLevel < 1 || startLevel > 9) return json({ error: 'Invalid score session' }, 400);
       const scores = await readScores(db);
       if (await isBanned(db, profileId, name)) return json({ error: 'This player is banned' }, 403);
       if (!(await validSecret(db, profileId, secret, name, '', scores))) return json({ error: 'Profile verification failed' }, 403);
       await ensureScoreSessionTable(db);
       await db.prepare('DELETE FROM score_sessions WHERE started_at < ?').bind(Date.now() - 24 * 60 * 60 * 1000).run();
       const runId = crypto.randomUUID();
-      await db.prepare('INSERT INTO score_sessions (run_id, profile_id, mode, started_at, used_at) VALUES (?, ?, ?, ?, NULL)')
-        .bind(runId, profileId, mode, Date.now()).run();
+      await db.prepare('INSERT INTO score_sessions (run_id, profile_id, mode, started_at, start_level, used_at) VALUES (?, ?, ?, ?, ?, NULL)')
+        .bind(runId, profileId, mode, Date.now(), startLevel).run();
       return json({ runId }, 201);
     }
 
@@ -439,9 +444,9 @@ export async function onRequest({ request, env }) {
       if (await nameTaken(db, scores, name, profileId)) return json({ error: 'This player name is already taken' }, 409);
       if (!(await validSecret(db, profileId, secret, name, '', scores))) return json({ error: 'Profile verification failed; reload the game and try again' }, 403);
       await ensureScoreSessionTable(db);
-      const run = await db.prepare('SELECT profile_id, mode, started_at, used_at FROM score_sessions WHERE run_id = ?').bind(runId).first();
+      const run = await db.prepare('SELECT profile_id, mode, started_at, start_level, used_at FROM score_sessions WHERE run_id = ?').bind(runId).first();
       const elapsedMs = Date.now() - Number(run?.started_at || 0);
-      if (!run || run.profile_id !== profileId || run.mode !== mode || run.used_at || !scoreWithinRunLimits(mode, score, meta, elapsedMs)) return json({ error: 'Score rejected by server verification' }, 403);
+      if (!run || run.profile_id !== profileId || run.mode !== mode || run.used_at || !scoreWithinRunLimits(mode, score, meta, elapsedMs, Number(run.start_level))) return json({ error: 'Score rejected by server verification' }, 403);
       const consumed = await db.prepare('UPDATE score_sessions SET used_at = ? WHERE run_id = ? AND used_at IS NULL RETURNING run_id')
         .bind(Date.now(), runId).first();
       if (!consumed) return json({ error: 'Score session has already been used' }, 409);
