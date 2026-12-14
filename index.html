@@ -370,6 +370,21 @@
             </div>
           </div>
         </div>
+
+        <div id="mobileGameControls" class="md:hidden lcd-bezel w-full p-2.5 rounded-2xl border border-slate-700/70 grid grid-cols-[1fr_auto] items-center gap-3">
+          <div class="grid grid-cols-3 gap-1.5 max-w-[170px] mx-auto" role="group" aria-label="Game direction controls">
+            <span aria-hidden="true"></span>
+            <button type="button" onclick="mobileGameControl('up')" aria-label="Move up" class="w-11 h-11 rounded-xl bg-slate-900 border border-slate-700 text-lime-300 text-xl active:bg-lime-400 active:text-slate-950 touch-manipulation select-none">▲</button>
+            <span aria-hidden="true"></span>
+            <button type="button" onclick="mobileGameControl('left')" aria-label="Move left" class="w-11 h-11 rounded-xl bg-slate-900 border border-slate-700 text-lime-300 text-xl active:bg-lime-400 active:text-slate-950 touch-manipulation select-none">◀</button>
+            <button type="button" onclick="mobileGameControl('down')" aria-label="Move down or soft drop" class="w-11 h-11 rounded-xl bg-slate-900 border border-slate-700 text-lime-300 text-xl active:bg-lime-400 active:text-slate-950 touch-manipulation select-none">▼</button>
+            <button type="button" onclick="mobileGameControl('right')" aria-label="Move right" class="w-11 h-11 rounded-xl bg-slate-900 border border-slate-700 text-lime-300 text-xl active:bg-lime-400 active:text-slate-950 touch-manipulation select-none">▶</button>
+          </div>
+          <div id="mobileTetrisActions" class="hidden flex-col gap-2" role="group" aria-label="Tetris drop controls">
+            <button type="button" onclick="mobileGameControl('drop')" class="min-w-20 px-2 py-3 rounded-xl bg-slate-900 border border-slate-700 text-sky-300 text-[7px] active:bg-sky-400 active:text-slate-950 touch-manipulation select-none">DROP</button>
+            <button type="button" onclick="mobileGameControl('hardDrop')" class="min-w-20 px-2 py-3 rounded-xl bg-slate-900 border border-slate-700 text-amber-300 text-[7px] active:bg-amber-400 active:text-slate-950 touch-manipulation select-none">HARD DROP</button>
+          </div>
+        </div>
       </div>
 
       <!-- Правая колонка: Лидерборд второй игры -->
@@ -1689,6 +1704,9 @@
 
     window.setPlayMode = function (mode) {
       playMode = mode === 'tetris' ? 'tetris' : 'snake';
+      const tetrisActions = document.getElementById('mobileTetrisActions');
+      if (tetrisActions) tetrisActions.classList.toggle('hidden', playMode !== 'tetris');
+      if (tetrisActions) tetrisActions.classList.toggle('flex', playMode === 'tetris');
       advanceCheatSequence(playMode);
       speedLocked = false;
       updateLevelButtons();
@@ -3445,6 +3463,32 @@
       if (snakeDirQueue.length < 2) {
         snakeDirQueue.push(candidate);
         beep(620, 22, 0.04);
+      }
+    };
+
+    window.mobileGameControl = function (action) {
+      if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
+        switchTab('shop');
+        return;
+      }
+      if (gameState === 'START' || gameState === 'GAMEOVER') {
+        if (playMode === 'snake' && ['up', 'down', 'left', 'right'].includes(action)) {
+          handleSnakeDirection(action.toUpperCase());
+        } else {
+          startGame();
+        }
+        return;
+      }
+      if (gameState !== 'PLAYING') return;
+
+      if (playMode === 'tetris') {
+        if (action === 'left') moveTetrisHorizontal(-1);
+        else if (action === 'right') moveTetrisHorizontal(1);
+        else if (action === 'up') rotateTetris(1);
+        else if (action === 'down' || action === 'drop') softDropTetris();
+        else if (action === 'hardDrop') hardDropTetris();
+      } else if (['up', 'down', 'left', 'right'].includes(action)) {
+        handleSnakeDirection(action.toUpperCase());
       }
     };
 
