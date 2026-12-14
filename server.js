@@ -19,6 +19,18 @@ const POLL_ENDS_AT = Date.parse('2027-01-12T22:00:00Z');
 const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || 'https://game-creator-gif.github.io').split(',').map((origin) => origin.trim()).filter(Boolean));
 const submissionTimes = new Map();
 const adminTokens = new Map();
+const scoreSessions = new Map();
+
+function scoreWithinRunLimits(mode, score, meta, elapsedMs) {
+  if (elapsedMs < 1000 || elapsedMs > 6 * 60 * 60 * 1000) return false;
+  if (mode === 'snake') {
+    if (meta < 1 || meta > 9) return false;
+    const stepMs = Math.max(45, 225 - (meta - 1) * 21);
+    return score <= Math.min(3000, Math.floor(elapsedMs / stepMs) * 10 + 10);
+  }
+  if (meta < 1 || meta > 999) return false;
+  return score <= Math.min(1_000_000_000, meta * meta * 2000 + 5000);
+}
 
 function readAdminData() {
   try {
@@ -413,6 +425,26 @@ const server = http.createServer(async (request, response) => {
     }
   }
 
+  if (url.pathname === '/api/scores/session') {
+    if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
+    if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many requests; try again in a minute' });
+    try {
+      const input = await readBody(request);
+      const mode = input.mode;
+      const profileId = String(input.profileId || '');
+      const secret = String(input.secret || '');
+      const name = String(input.name || 'Player').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16) || 'Player';
+      if (!MODES.has(mode) || !/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return sendJson(response, 400, { error: 'Invalid score session' });
+      const scores = readScores();
+      if (isBanned(profileId, name)) return sendJson(response, 403, { error: 'This player is banned' });
+      if (!validProfileSecret(profileId, secret, name, '', scores)) return sendJson(response, 403, { error: 'Profile verification failed' });
+      const runId = crypto.randomUUID();
+      for (const [sessionId, session] of scoreSessions) if (Date.now() - session.startedAt > 24 * 60 * 60 * 1000) scoreSessions.delete(sessionId);
+      scoreSessions.set(runId, { profileId, mode, startedAt: Date.now(), used: false });
+      return sendJson(response, 201, { runId });
+    } catch (error) { return sendJson(response, 400, { error: error.message || 'Invalid score session' }); }
+  }
+
   if (url.pathname === '/api/scores') {
     if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
     try {
@@ -424,6 +456,7 @@ const server = http.createServer(async (request, response) => {
       const avatar = typeof submission.avatar === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(submission.avatar) && submission.avatar.length <= 48000 ? submission.avatar : '';
       const profileId = String(submission.profileId || '').slice(0, 64);
       const secret = String(submission.secret || '');
+      const runId = String(submission.runId || '');
       if (!MODES.has(mode) || !Number.isSafeInteger(score) || score < 1 || score > 1_000_000_000 || !Number.isSafeInteger(meta) || meta < 1 || meta > 999) {
         return sendJson(response, 400, { error: 'Invalid score entry' });
       }
@@ -433,6 +466,9 @@ const server = http.createServer(async (request, response) => {
       if (isBanned(profileId, name)) return sendJson(response, 403, { error: 'This player is banned' });
       if (nameTaken(scores, name, profileId)) return sendJson(response, 409, { error: 'This player name is already taken' });
       if (!validProfileSecret(profileId, secret, name, '', scores)) return sendJson(response, 403, { error: 'Profile verification failed; reload the game and try again' });
+      const run = scoreSessions.get(runId);
+      if (!run || run.used || run.profileId !== profileId || run.mode !== mode || !scoreWithinRunLimits(mode, score, meta, Date.now() - run.startedAt)) return sendJson(response, 403, { error: 'Score rejected by server verification' });
+      run.used = true;
       saveProfileName(profileId, name, secret);
       scores[mode].push({ name, avatar, score, meta, profileId, date: new Date().toISOString() });
       scores[mode].sort((a, b) => b.score - a.score || b.meta - a.meta || a.date.localeCompare(b.date));
