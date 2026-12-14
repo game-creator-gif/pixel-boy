@@ -99,7 +99,7 @@ async function topPlayers(db, scores, mode) {
     if (seen.has(key)) continue;
     seen.add(key);
     result.push({ ...entry, admin: admins.has(entry.profileId) });
-    if (result.length === 3) break;
+    if (result.length === 5) break;
   }
   return result;
 }
