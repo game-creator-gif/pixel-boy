@@ -54,7 +54,7 @@ function topPlayers(scores, mode) {
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).slice(0, 3).map((entry) => ({ ...entry, admin: isAdminProfile(entry.profileId) }));
+  }).slice(0, 5).map((entry) => ({ ...entry, admin: isAdminProfile(entry.profileId) }));
 }
 
 function hasAdminAccess(request) {
