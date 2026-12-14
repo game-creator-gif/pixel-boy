@@ -66,6 +66,31 @@
       aspect-ratio: 4 / 3;
     }
 
+    @media (max-width: 767px) {
+      #gameView { overflow: hidden !important; touch-action: none; padding-top: 0.25rem; padding-bottom: 0.25rem; }
+      #leftLeaderboardAside, #rightLeaderboardAside { display: none !important; }
+      #lcdContainer {
+        width: auto;
+        height: max(96px, min(480px, calc(100dvh - 24rem), 75vw));
+        max-width: 100%;
+        max-height: none;
+        aspect-ratio: 4 / 3;
+      }
+      #mobileGameControls {
+        background: var(--lcd-bg);
+        border-color: var(--lcd-border);
+        box-shadow: inset 0 3px 12px rgba(10, 18, 0, 0.45), inset 0 0 0 2px var(--lcd-border);
+        touch-action: none;
+      }
+      #mobileGameControls button {
+        background: var(--lcd-bg);
+        border-color: var(--lcd-border);
+        color: #182100;
+        box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.28), inset 0 -3px 6px rgba(24, 33, 0, 0.24);
+      }
+      #mobileGameControls button:active { background: #d0ff29; }
+    }
+
     .ios-glass-track {
       position: relative;
       display: grid;
@@ -194,7 +219,7 @@
           <span class="sm:hidden font-mono-retro text-[10px] tracking-wider text-white">PB</span>
         </button>
 
-        <div class="flex items-center gap-1.5 flex-1 min-w-[48px] max-w-[76px] sm:min-w-0 sm:max-w-[230px]">
+        <div class="flex items-center gap-1.5 flex-1 min-w-[48px] max-w-[64px] sm:min-w-0 sm:max-w-[230px]">
           <div class="hidden xl:flex flex-col items-end shrink-0 leading-relaxed">
             <span class="text-[8px] uppercase tracking-wider text-slate-400">Speed</span>
             <span id="speedLockHint" class="text-[7px] text-[#9bc700]">Lvl. 5</span>
@@ -372,15 +397,15 @@
         </div>
 
         <div id="mobileGameControls" class="md:hidden lcd-bezel w-full p-2.5 rounded-2xl border border-slate-700/70 grid grid-cols-[1fr_auto] items-center gap-3">
-          <div class="grid grid-cols-3 gap-1.5 max-w-[170px] mx-auto" role="group" aria-label="Game direction controls">
+          <div class="grid grid-cols-3 gap-1 max-w-[184px] mx-auto" role="group" aria-label="Game direction controls">
             <span aria-hidden="true"></span>
-            <button type="button" onclick="mobileGameControl('up')" aria-label="Move up" class="w-11 h-11 rounded-full bg-slate-900 border border-slate-700 text-[#9bc700] text-xl active:bg-[#9bc700] active:text-[#182100] touch-manipulation select-none">▲</button>
+            <button type="button" onclick="mobileGameControl('up')" aria-label="Move up" class="w-[52px] h-[52px] rounded-full bg-[#9bc700] border border-[#6b8a00] text-[#182100] text-xl touch-manipulation select-none">▲</button>
             <span aria-hidden="true"></span>
-            <button type="button" onclick="mobileGameControl('left')" aria-label="Move left" class="w-11 h-11 rounded-full bg-slate-900 border border-slate-700 text-[#9bc700] text-xl active:bg-[#9bc700] active:text-[#182100] touch-manipulation select-none">◀</button>
-            <span class="w-11 h-11 rounded-full bg-slate-900/70 border border-slate-700/70 flex items-center justify-center" aria-hidden="true"><span class="w-2 h-2 rounded-full bg-[#9bc700]/60"></span></span>
-            <button type="button" onclick="mobileGameControl('right')" aria-label="Move right" class="w-11 h-11 rounded-full bg-slate-900 border border-slate-700 text-[#9bc700] text-xl active:bg-[#9bc700] active:text-[#182100] touch-manipulation select-none">▶</button>
+            <button type="button" onclick="mobileGameControl('left')" aria-label="Move left" class="w-[52px] h-[52px] rounded-full bg-[#9bc700] border border-[#6b8a00] text-[#182100] text-xl touch-manipulation select-none">◀</button>
+            <span class="w-[52px] h-[52px] rounded-full bg-[#6b8a00] border border-[#527000] flex items-center justify-center" aria-hidden="true"><span class="w-2 h-2 rounded-full bg-[#d0ff29]"></span></span>
+            <button type="button" onclick="mobileGameControl('right')" aria-label="Move right" class="w-[52px] h-[52px] rounded-full bg-[#9bc700] border border-[#6b8a00] text-[#182100] text-xl touch-manipulation select-none">▶</button>
             <span aria-hidden="true"></span>
-            <button type="button" onclick="mobileGameControl('down')" aria-label="Move down or soft drop" class="w-11 h-11 rounded-full bg-slate-900 border border-slate-700 text-[#9bc700] text-xl active:bg-[#9bc700] active:text-[#182100] touch-manipulation select-none">▼</button>
+            <button type="button" onclick="mobileGameControl('down')" aria-label="Move down or soft drop" class="w-[52px] h-[52px] rounded-full bg-[#9bc700] border border-[#6b8a00] text-[#182100] text-xl touch-manipulation select-none">▼</button>
             <span aria-hidden="true"></span>
           </div>
           <div id="mobileTetrisActions" class="hidden flex-col gap-2" role="group" aria-label="Tetris drop controls">
