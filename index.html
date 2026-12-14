@@ -80,10 +80,22 @@
       }
 
       #gameView > div,
+      #gameView > div > div {
+        box-sizing: border-box;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+
+      #gameView > div,
       #mobileGameControls,
       #mobileSpeedControlWindow,
       #lcdContainer { box-sizing: border-box; min-width: 0; max-width: 100%; }
-      #gameView .lcd-bezel { max-width: 100%; }
+      #gameView .lcd-bezel,
+      #mobileTouchPad,
+      #mobileSpeedControlSlot,
+      #speedControl,
+      #speedLevels { box-sizing: border-box; min-width: 0; max-width: 100%; }
 
       #leftLeaderboardAside,
       #rightLeaderboardAside {
@@ -91,7 +103,7 @@
       }
 
       #lcdContainer {
-        width: max(128px, min(100%, calc(100vw - 2rem), calc(133.333dvh - 35rem)));
+        width: min(100%, max(128px, calc(100vw - 2rem)), max(128px, calc(133.333dvh - 35rem)));
         height: auto;
         max-width: 100%;
         max-height: none;
