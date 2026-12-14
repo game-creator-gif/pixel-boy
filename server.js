@@ -278,6 +278,32 @@ const server = http.createServer(async (request, response) => {
     return sendJson(response, 405, { error: 'Method not allowed' });
   }
 
+  if (url.pathname === '/api/messages') {
+    if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
+    if (!allowSubmission(request)) return sendJson(response, 429, { error: 'Too many requests; try again in a minute' });
+    try {
+      const input = await readBody(request);
+      const profileId = String(input.profileId || '');
+      const secret = String(input.secret || '');
+      if (!validReferralProfileSecret(profileId, secret)) return sendJson(response, 403, { error: 'Create or sync your player profile first' });
+      let profiles = {};
+      try { profiles = JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8')); } catch {}
+      let messages = [];
+      try { messages = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'messages.json'), 'utf8')); } catch {}
+      if (input.action === 'inbox') return sendJson(response, 200, { messages: messages.filter((item) => item.recipientId === profileId).slice(-100).reverse() });
+      const recipientId = String(input.recipientId || '');
+      const text = String(input.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 180);
+      if (!/^[A-Za-z0-9-]{16,64}$/.test(recipientId) || recipientId === profileId) return sendJson(response, 400, { error: 'Invalid message recipient' });
+      if (!text) return sendJson(response, 400, { error: 'Write a message first' });
+      if (!profiles[recipientId]) return sendJson(response, 404, { error: 'This player is not available for messages' });
+      if (isBanned(profileId, profiles[profileId]?.name || '')) return sendJson(response, 403, { error: 'This player is banned' });
+      messages.push({ recipientId, senderId: profileId, senderName: profiles[profileId]?.name || 'Player', text, createdAt: new Date().toISOString() });
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(path.join(DATA_DIR, 'messages.json'), `${JSON.stringify(messages.slice(-5000), null, 2)}\n`, 'utf8');
+      return sendJson(response, 201, { ok: true });
+    } catch (error) { return sendJson(response, 400, { error: error.message || 'Invalid message' }); }
+  }
+
   if (url.pathname === '/api/admin/login') {
     if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed' });
     try {
@@ -435,3 +461,4 @@ server.listen(PORT, HOST, () => {
   console.log(`Leaderboard data: ${DATA_FILE}`);
   if (!process.env.PIXELBOY_ADMIN_PASSWORD && !fs.existsSync(ADMIN_PASSWORD_FILE)) console.log(`Set the admin password in ${ADMIN_PASSWORD_FILE}`);
 });
+
