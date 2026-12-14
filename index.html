@@ -804,6 +804,8 @@
     let speedLevel = 5;
     let speedLocked = false;
     let playMode = 'snake';
+    let activeScoreRun = '';
+    let startingGame = false;
     let gameState = 'START';
     let lastStepTime = 0;
     let animFrameId = null;
@@ -1992,7 +1994,7 @@
       renderBothLeaderboards();
     }
 
-    function recordScoreInLeaderboard(mode, newScore, metaVal) {
+    function recordScoreInLeaderboard(mode, newScore, metaVal, runId) {
       if (!newScore || newScore <= 0) return;
       if (mode === 'tetris') {
         tetrisTopScores.push({ score: newScore, meta: metaVal || 1 });
@@ -2012,14 +2014,18 @@
       renderBothLeaderboards();
       const profile = getPlayerProfile();
       const playerName = profile.name;
+      if (!runId) {
+        showToast('Score kept on this device; server verification was unavailable.');
+        return;
+      }
       fetch(`${API_BASE_URL}/api/scores`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, score: newScore, meta: metaVal || 1, name: playerName, avatar: profile.avatar || '', profileId: profile.id, secret: profile.secret })
+        body: JSON.stringify({ mode, score: newScore, meta: metaVal || 1, name: playerName, avatar: profile.avatar || '', profileId: profile.id, secret: profile.secret, runId })
       }).then((response) => {
-        if (!response.ok) throw new Error('Score could not be saved');
+        if (!response.ok) return response.json().then((result) => { throw new Error(result.error || 'Score could not be saved'); });
         return refreshServerLeaderboards();
-      }).catch((error) => showToast(error.message === 'This player is banned' ? 'This account is banned' : error.message === 'This player name is already taken' ? 'That player name is already taken' : 'Server offline: score saved on this device'));
+      }).catch((error) => showToast(error.message || 'Server offline: score saved on this device'));
     }
 
     async function refreshServerLeaderboards() {
@@ -2853,19 +2859,21 @@
 
     function triggerGameOver() {
       if (gameState === 'GAMEOVER') return;
+      const completedRunId = activeScoreRun;
+      activeScoreRun = '';
       gameState = 'GAMEOVER';
       speedLocked = false;
       updateLevelButtons();
       if (playMode === 'tetris') {
         saveTetrisHighScore(tetrisScore);
-        recordScoreInLeaderboard('tetris', tetrisScore, tetrisLevel);
+        recordScoreInLeaderboard('tetris', tetrisScore, tetrisLevel, completedRunId);
         if (tetrisScore > 0) {
           addGameCoins('tetris', tetrisScore);
           showToast(`+${formatNum(tetrisScore)} Tetris & Total Coins!`);
         }
       } else {
         saveSnakeHighScore(snakeScore);
-        recordScoreInLeaderboard('snake', snakeScore, speedLevel);
+        recordScoreInLeaderboard('snake', snakeScore, speedLevel, completedRunId);
         if (snakeScore > 0) {
           addGameCoins('snake', snakeScore);
           showToast(`+${formatNum(snakeScore)} Snake & Total Coins!`);
@@ -2877,12 +2885,31 @@
       handleCompletedGamePrompts();
     }
 
-    window.startGame = function (initialDir = null) {
+    window.startGame = async function (initialDir = null) {
+      if (startingGame) return;
       if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
         showToast('Unlock Tetris in Shop for 2,500 Snake Coins!');
         switchTab('shop');
         return;
       }
+      startingGame = true;
+      const runMode = playMode;
+      activeScoreRun = '';
+      const profile = getPlayerProfile();
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/scores/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: runMode, profileId: profile.id, secret: profile.secret, name: profile.name })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Score verification unavailable');
+        activeScoreRun = result.runId || '';
+      } catch (error) {
+        showToast(`Online score verification unavailable: ${error.message || 'server offline'}`);
+      }
+      startingGame = false;
+      if (playMode !== runMode) return;
       initAudio();
       if (shopState.melodyEnabled && !bgmTimer) {
         startBgmLoop();
