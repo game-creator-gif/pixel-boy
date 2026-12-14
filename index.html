@@ -67,8 +67,29 @@
     }
 
     @media (max-width: 767px) {
-      #gameView { overflow: hidden !important; touch-action: none; padding-top: 0.25rem; padding-bottom: 0.25rem; }
-      #leftLeaderboardAside, #rightLeaderboardAside { display: none !important; }
+      html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+      #gameView {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 100vw;
+        min-width: 0;
+        overflow: hidden !important;
+        touch-action: none;
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+      }
+
+      #gameView > div,
+      #mobileGameControls,
+      #mobileSpeedControlWindow,
+      #lcdContainer { box-sizing: border-box; min-width: 0; max-width: 100%; }
+      #gameView .lcd-bezel { max-width: 100%; }
+
+      #leftLeaderboardAside,
+      #rightLeaderboardAside {
+        display: none !important;
+      }
+
       #lcdContainer {
         width: max(128px, min(100%, calc(100vw - 2rem), calc(133.333dvh - 35rem)));
         height: auto;
@@ -76,12 +97,14 @@
         max-height: none;
         aspect-ratio: 4 / 3;
       }
+
       #mobileGameControls {
         background: var(--lcd-bg);
         border-color: var(--lcd-border);
         box-shadow: inset 0 3px 12px rgba(10, 18, 0, 0.45), inset 0 0 0 2px var(--lcd-border);
         touch-action: none;
       }
+
       #mobileTouchPad {
         height: clamp(96px, calc(100dvh - 34rem), 220px);
         width: 100%;
@@ -92,15 +115,28 @@
         user-select: none;
         -webkit-user-select: none;
       }
+
       #mobileSpeedControlSlot #speedControl {
-        display: flex; flex: none; flex-direction: column; gap: 0.35rem;
-        width: 100%; min-width: 0; max-width: none;
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: 0.35rem;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
       }
+
       #mobileSpeedControlSlot .speed-control-label {
-        display: flex; flex-direction: row; align-items: center;
-        justify-content: space-between; width: 100%;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
       }
-      #mobileSpeedControlSlot #speedLevels { width: 100%; }
+
+      #mobileSpeedControlSlot #speedLevels {
+        width: 100%;
+      }
     }
 
     .ios-glass-track {
@@ -210,6 +246,17 @@
         <button type="button" onclick="submitGamePoll('pinball')" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-[9px] text-white hover:border-lime-400 hover:text-lime-200">PINBALL</button>
       </div>
       <p id="gamePollStatus" aria-live="polite" class="text-[8px] text-slate-400 mt-4">Choose one option.</p>
+    </section>
+  </div>
+
+  <div id="playerMessageModal" class="hidden fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="playerMessageTitle" onclick="if(event.target===this)closePlayerMessage()">
+    <section class="w-full max-w-md rounded-3xl border border-lime-400/30 bg-slate-950 p-5 shadow-2xl">
+      <div class="flex items-center justify-between gap-3"><h2 id="playerMessageTitle" class="font-mono-retro text-[10px] text-white">MESSAGE PLAYER</h2><button type="button" onclick="closePlayerMessage()" class="text-[8px] text-slate-400 hover:text-white">CLOSE</button></div>
+      <p id="playerMessageRecipient" class="text-[8px] text-lime-300 mt-3"></p>
+      <p class="text-[7px] text-slate-400 mt-2">Sending costs 1,000 Total Coins.</p>
+      <textarea id="playerMessageInput" maxlength="180" rows="4" placeholder="Write a message..." class="mt-4 w-full resize-none rounded-xl border border-slate-700 bg-slate-900 p-3 text-[9px] leading-relaxed text-white placeholder:text-slate-600 focus:border-lime-400 focus:outline-none"></textarea>
+      <p id="playerMessageStatus" aria-live="polite" class="text-[7px] text-slate-400 mt-2"></p>
+      <button id="playerMessageSendButton" type="button" onclick="sendPlayerMessage()" class="mt-3 w-full rounded-xl bg-[#9bc700] px-4 py-3 text-[8px] text-[#182100]">SEND • 1,000 COINS</button>
     </section>
   </div>
 
@@ -476,6 +523,10 @@
       <div id="leaderboardChampion" class="my-5"></div>
       <h3 class="font-mono-retro text-[9px] text-lime-300 mb-3">TOP SCORES</h3>
       <div id="leaderboardRows" class="space-y-2"></div>
+      <div class="mt-6">
+        <div class="flex items-center justify-between mb-3"><h3 class="font-mono-retro text-[9px] text-lime-300">INBOX</h3><button type="button" onclick="loadPlayerInbox()" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[7px] text-slate-300">REFRESH</button></div>
+        <div id="playerInbox" class="space-y-2"><p class="text-[7px] text-slate-500">Messages from other players will appear here.</p></div>
+      </div>
       <p id="leaderboardStatus" class="text-[7px] text-slate-500 mt-4">Scores are saved by the game server.</p>
     </div>
   </section>
@@ -667,6 +718,8 @@
     let referralClaimInProgress = false;
     const GAME_POLL_VOTER_KEY = 'pixelboy_game_poll_voter_v1';
     const GAME_POLL_OPTIONS = { pacman: 'PAC-MAN', galaga: 'GALAGA', pinball: 'PINBALL' };
+    let messageTarget = null;
+    let messageSending = false;
     (() => {
       const speedControl = document.getElementById('speedControl');
       const mobileSlot = document.getElementById('mobileSpeedControlSlot');
@@ -1709,6 +1762,7 @@
         if (tabTetrisBtn) tabTetrisBtn.className = inactiveBtnClass;
         if (tabLeaderboardBtn) tabLeaderboardBtn.className = activeLeaderboardClass;
         renderLeaderboardPage();
+        loadPlayerInbox();
         if (needsProfileSetup) window.toggleLeaderboardProfile(true);
       } else {
         if (isPreviewListening) {
@@ -1997,7 +2051,7 @@
       const fallback = document.getElementById('leaderboardProfileFallback');
       const name = document.getElementById('leaderboardProfileName');
       if (name) name.textContent = profile.name;
-      document.getElementById('adminBadge')?.classList.toggle('hidden', !(profile.isAdmin || sessionStorage.getItem(ADMIN_TOKEN_KEY)));
+      document.getElementById('adminBadge')?.classList.toggle('hidden', !sessionStorage.getItem(ADMIN_TOKEN_KEY));
       if (image && fallback) {
         if (profile.avatar) { image.src = profile.avatar; image.classList.remove('hidden'); fallback.classList.add('hidden'); }
         else { image.removeAttribute('src'); image.classList.add('hidden'); fallback.classList.remove('hidden'); }
@@ -2132,13 +2186,84 @@
           <div class="text-center"><div class="font-mono-retro text-[7px] text-slate-400 mb-2">HIGH SCORE</div><div class="font-mono-retro text-xl sm:text-2xl text-white">${Number(first.score).toLocaleString()}</div></div>
         </div>` : `<div class="rounded-3xl border border-slate-800 bg-slate-950/70 p-8 text-center"><div class="font-mono-retro text-[9px] text-slate-300">NO SCORES YET</div><div class="text-[8px] text-slate-500 mt-3">Play ${modeLabel} to claim the top spot.</div></div>`;
       rows.innerHTML = entries.map((entry, index) => `
-        <div class="flex items-center gap-3 rounded-2xl border ${index === 0 ? 'border-lime-400/40 bg-lime-400/10' : 'border-slate-800 bg-slate-950/60'} px-3 py-2.5">
+        <button type="button" onclick="openPlayerMessage('${escapeLeaderboardText(entry.profileId || '')}','${escapeLeaderboardText(entry.name || 'Player')}')" class="w-full flex items-center gap-3 text-left rounded-2xl border ${index === 0 ? 'border-lime-400/40 bg-lime-400/10' : 'border-slate-800 bg-slate-950/60'} px-3 py-2.5 ${entry.profileId ? 'cursor-pointer hover:border-lime-400/50' : 'cursor-not-allowed opacity-70'}" ${entry.profileId ? '' : 'disabled'} title="${entry.profileId ? 'Send a message for 1,000 Total Coins' : 'This player cannot receive messages yet'}">
           <div class="font-mono-retro text-[10px] w-8 text-center ${index === 0 ? 'text-lime-300' : 'text-slate-500'}">#${index + 1}</div>
           ${avatar(entry, 'w-10 h-10')}
           <div class="flex-1 min-w-0"><div class="text-[9px] text-white truncate">${escapeLeaderboardText(entry.name || 'Player')}${entry.admin ? ' <span class="text-[7px] text-green-300 border border-green-400/50 rounded px-1 py-0.5">ADMIN</span>' : ''}</div><div class="text-[7px] text-slate-500 mt-1">${leaderboardMode === 'tetris' ? `LEVEL ${entry.meta}` : `SPEED ${entry.meta}`}</div></div>
           <div class="font-mono-retro text-[9px] text-lime-300">${Number(entry.score).toLocaleString()}</div>
-        </div>`).join('') || '<div class="text-[8px] text-slate-600 text-center py-3">No entries yet</div>';
+        </button>`).join('') || '<div class="text-[8px] text-slate-600 text-center py-3">No entries yet</div>';
     }
+
+    window.openPlayerMessage = function (recipientId, recipientName) {
+      if (!recipientId) return;
+      const profile = getPlayerProfile();
+      if (profile.name === 'Player') {
+        pendingLeaderboardAfterProfile = true;
+        window.toggleLeaderboardProfile(true);
+        return;
+      }
+      if (recipientId === profile.id) { showToast('You cannot message yourself'); return; }
+      messageTarget = { id: recipientId, name: recipientName };
+      document.getElementById('playerMessageRecipient').textContent = `TO: ${recipientName}`;
+      document.getElementById('playerMessageInput').value = '';
+      document.getElementById('playerMessageStatus').textContent = '';
+      document.getElementById('playerMessageModal').classList.remove('hidden');
+      document.getElementById('playerMessageInput').focus();
+    };
+
+    window.closePlayerMessage = function () {
+      document.getElementById('playerMessageModal')?.classList.add('hidden');
+      messageTarget = null;
+    };
+
+    window.sendPlayerMessage = async function () {
+      if (messageSending || !messageTarget) return;
+      const text = (document.getElementById('playerMessageInput')?.value || '').trim();
+      const status = document.getElementById('playerMessageStatus');
+      const button = document.getElementById('playerMessageSendButton');
+      if (!text) { status.textContent = 'Write a message first.'; return; }
+      if (shopState.totalCoins < 1000) { status.textContent = 'You need 1,000 Total Coins.'; return; }
+      messageSending = true;
+      button.disabled = true;
+      status.textContent = 'Sending…';
+      try {
+        const profile = getPlayerProfile();
+        const response = await fetch(`${API_BASE_URL}/api/messages`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profileId: profile.id, secret: profile.secret, recipientId: messageTarget.id, text })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not send message');
+        if (!spendTotalCoins(1000)) throw new Error('You need 1,000 Total Coins.');
+        saveShopState();
+        status.textContent = 'Message sent! 1,000 Total Coins spent.';
+        showToast('Message sent • −1,000 Total Coins');
+        setTimeout(() => window.closePlayerMessage(), 900);
+      } catch (error) {
+        status.textContent = error.message || 'Could not send message';
+      } finally {
+        messageSending = false;
+        button.disabled = false;
+      }
+    };
+
+    window.loadPlayerInbox = async function () {
+      const inbox = document.getElementById('playerInbox');
+      if (!inbox) return;
+      const profile = getPlayerProfile();
+      if (profile.name === 'Player') {
+        inbox.innerHTML = '<p class="text-[7px] text-slate-500">Create a player profile to receive messages.</p>';
+        return;
+      }
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'inbox', profileId: profile.id, secret: profile.secret }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not load inbox');
+        inbox.innerHTML = result.messages?.length ? result.messages.map((message) => `<article class="rounded-xl border border-slate-800 bg-slate-950/70 p-3"><div class="flex justify-between gap-3"><span class="text-[8px] text-lime-300">${escapeLeaderboardText(message.senderName || 'Player')}</span><time class="text-[6px] text-slate-500">${new Date(message.createdAt).toLocaleDateString()}</time></div><p class="mt-2 break-words text-[8px] leading-relaxed text-slate-200">${escapeLeaderboardText(message.text)}</p></article>`).join('') : '<p class="text-[7px] text-slate-500">No messages yet.</p>';
+      } catch (error) {
+        inbox.innerHTML = `<p class="text-[7px] text-slate-500">${escapeLeaderboardText(error.message || 'Could not load inbox')}</p>`;
+      }
+    };
 
     function resetLeaderboardByMode(mode) {
       if (mode === 'tetris') {
@@ -2207,7 +2332,7 @@
         const adminLabel = hasValue && entry.admin ? ' <span class="text-green-300">ADMIN</span>' : '';
 
         return `
-          <div class="flex-1 flex flex-col items-center min-w-0">
+          <button type="button" ${hasValue && entry.profileId ? `onclick="openPlayerMessage('${escapeLeaderboardText(entry.profileId)}','${playerName}')"` : 'disabled'} title="${hasValue && entry.profileId ? 'Send a message for 1,000 Total Coins' : 'No player available'}" class="flex-1 flex flex-col items-center min-w-0 border-0 bg-transparent p-0 ${hasValue && entry.profileId ? 'cursor-pointer' : 'cursor-default'}">
             <span class="font-mono-retro text-[7px] ${theme.scoreColor} mb-1.5 tracking-tight">
               ${formattedScore}
             </span>
@@ -2231,7 +2356,7 @@
               </span>
               <span class="block mt-1 text-[6px] text-slate-400 truncate" title="${playerName}">${playerName}${adminLabel}</span>
             </div>
-          </div>
+          </button>
         `;
       }).join('');
 
@@ -3526,8 +3651,11 @@
       const dy = event.changedTouches[0].clientY - mobilePadTouchStart.y;
       mobilePadTouchStart = null;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
-      if (playMode === 'tetris' && !shopState.tetrisUnlocked) { switchTab('shop'); return; }
 
+      if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
+        switchTab('shop');
+        return;
+      }
       const direction = Math.abs(dx) > Math.abs(dy)
         ? (dx > 0 ? 'RIGHT' : 'LEFT')
         : (dy > 0 ? 'DOWN' : 'UP');
@@ -3537,6 +3665,7 @@
         return;
       }
       if (gameState !== 'PLAYING') return;
+
       if (playMode === 'tetris') {
         if (direction === 'LEFT') moveTetrisHorizontal(-1);
         else if (direction === 'RIGHT') moveTetrisHorizontal(1);
@@ -3936,7 +4065,7 @@
           sessionStorage.setItem(ADMIN_TOKEN_KEY, result.token);
           document.getElementById('adminPasswordInput').value = '';
           const profile = getPlayerProfile();
-          profile.isAdmin = true;
+          profile.isAdmin = false;
           storePlayerProfile(profile);
           renderLeaderboardProfileSummary();
           await loadAdminUsers();
@@ -3986,3 +4115,4 @@
   </script>
 </body>
 </html>
+
