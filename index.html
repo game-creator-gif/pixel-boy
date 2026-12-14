@@ -1753,9 +1753,6 @@
 
     window.setPlayMode = function (mode) {
       playMode = mode === 'tetris' ? 'tetris' : 'snake';
-      const tetrisActions = document.getElementById('mobileTetrisActions');
-      if (tetrisActions) tetrisActions.classList.toggle('hidden', playMode !== 'tetris');
-      if (tetrisActions) tetrisActions.classList.toggle('grid', playMode === 'tetris');
       const touchPadHint = document.getElementById('mobileTouchPadHint');
       if (touchPadHint) touchPadHint.textContent = playMode === 'tetris' ? 'SWIPE DOWN • HARD DROP' : 'SWIPE TO MOVE';
       advanceCheatSequence(playMode);
