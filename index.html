@@ -2186,7 +2186,7 @@
           <div class="text-center"><div class="font-mono-retro text-[7px] text-slate-400 mb-2">HIGH SCORE</div><div class="font-mono-retro text-xl sm:text-2xl text-white">${Number(first.score).toLocaleString()}</div></div>
         </div>` : `<div class="rounded-3xl border border-slate-800 bg-slate-950/70 p-8 text-center"><div class="font-mono-retro text-[9px] text-slate-300">NO SCORES YET</div><div class="text-[8px] text-slate-500 mt-3">Play ${modeLabel} to claim the top spot.</div></div>`;
       rows.innerHTML = entries.map((entry, index) => `
-        <button type="button" onclick="openPlayerMessage('${escapeLeaderboardText(entry.profileId || '')}','${escapeLeaderboardText(entry.name || 'Player')}')" class="w-full flex items-center gap-3 text-left rounded-2xl border ${index === 0 ? 'border-lime-400/40 bg-lime-400/10' : 'border-slate-800 bg-slate-950/60'} px-3 py-2.5 ${entry.profileId ? 'cursor-pointer hover:border-lime-400/50' : 'cursor-not-allowed opacity-70'}" ${entry.profileId ? '' : 'disabled'} title="${entry.profileId ? 'Send a message for 1,000 Total Coins' : 'This player cannot receive messages yet'}">
+        <button type="button" ${messageClickAttribute(entry)} class="w-full flex items-center gap-3 text-left rounded-2xl border ${index === 0 ? 'border-lime-400/40 bg-lime-400/10' : 'border-slate-800 bg-slate-950/60'} px-3 py-2.5 ${entry.profileId ? 'cursor-pointer hover:border-lime-400/50' : 'cursor-not-allowed opacity-70'}" title="${entry.profileId ? 'Send a message for 1,000 Total Coins' : 'This player cannot receive messages yet'}">
           <div class="font-mono-retro text-[10px] w-8 text-center ${index === 0 ? 'text-lime-300' : 'text-slate-500'}">#${index + 1}</div>
           ${avatar(entry, 'w-10 h-10')}
           <div class="flex-1 min-w-0"><div class="text-[9px] text-white truncate">${escapeLeaderboardText(entry.name || 'Player')}${entry.admin ? ' <span class="text-[7px] text-green-300 border border-green-400/50 rounded px-1 py-0.5">ADMIN</span>' : ''}</div><div class="text-[7px] text-slate-500 mt-1">${leaderboardMode === 'tetris' ? `LEVEL ${entry.meta}` : `SPEED ${entry.meta}`}</div></div>
@@ -2332,7 +2332,7 @@
         const adminLabel = hasValue && entry.admin ? ' <span class="text-green-300">ADMIN</span>' : '';
 
         return `
-          <button type="button" ${hasValue && entry.profileId ? `onclick="openPlayerMessage('${escapeLeaderboardText(entry.profileId)}','${playerName}')"` : 'disabled'} title="${hasValue && entry.profileId ? 'Send a message for 1,000 Total Coins' : 'No player available'}" class="flex-1 flex flex-col items-center min-w-0 border-0 bg-transparent p-0 ${hasValue && entry.profileId ? 'cursor-pointer' : 'cursor-default'}">
+          <button type="button" ${hasValue ? messageClickAttribute(entry) : 'disabled'} title="${hasValue && entry.profileId ? 'Send a message for 1,000 Total Coins' : 'No player available'}" class="flex-1 flex flex-col items-center min-w-0 border-0 bg-transparent p-0 ${hasValue && entry.profileId ? 'cursor-pointer' : 'cursor-default'}">
             <span class="font-mono-retro text-[7px] ${theme.scoreColor} mb-1.5 tracking-tight">
               ${formattedScore}
             </span>
@@ -2376,6 +2376,13 @@
 
     function escapeLeaderboardText(value) {
       return String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+    }
+
+    function messageClickAttribute(entry) {
+      if (!entry?.profileId) return 'disabled';
+      const id = escapeLeaderboardText(JSON.stringify(entry.profileId));
+      const name = escapeLeaderboardText(JSON.stringify(entry.name || 'Player'));
+      return `onclick="openPlayerMessage(${id},${name})"`;
     }
 
     function renderBothLeaderboards() {
