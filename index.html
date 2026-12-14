@@ -82,13 +82,6 @@
         box-shadow: inset 0 3px 12px rgba(10, 18, 0, 0.45), inset 0 0 0 2px var(--lcd-border);
         touch-action: none;
       }
-      #mobileGameControls button {
-        background: var(--lcd-bg);
-        border-color: var(--lcd-border);
-        color: #182100;
-        box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.28), inset 0 -3px 6px rgba(24, 33, 0, 0.24);
-      }
-      #mobileGameControls button:active { background: #d0ff29; }
       #mobileTouchPad {
         height: clamp(96px, calc(100dvh - 34rem), 220px);
         width: 100%;
@@ -415,13 +408,15 @@
           </div>
         </div>
 
-        <div id="mobileGameControls" class="md:hidden lcd-bezel w-full p-2 rounded-2xl border border-slate-700/70 flex flex-col gap-2">
+        <div id="mobileGameControls" class="md:hidden lcd-bezel w-full p-2 rounded-2xl border border-slate-700/70">
           <div id="mobileTouchPad" class="w-full rounded-xl flex items-center justify-center cursor-crosshair" aria-label="Swipe here to control the game">
             <span id="mobileTouchPadHint" class="font-mono-retro text-[8px] text-[#182100] tracking-wider pointer-events-none">SWIPE TO MOVE</span>
           </div>
-          <div id="mobileTetrisActions" class="hidden grid-cols-2 gap-2 w-full" role="group" aria-label="Tetris drop controls">
-            <button type="button" onclick="mobileGameControl('drop')" class="w-full px-2 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sky-300 text-[7px] active:bg-sky-400 active:text-slate-950 touch-manipulation select-none">DROP</button>
-            <button type="button" onclick="mobileGameControl('hardDrop')" class="w-full px-2 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-amber-300 text-[7px] active:bg-amber-400 active:text-slate-950 touch-manipulation select-none">HARD DROP</button>
+        </div>
+        <div id="mobileSpeedControlWindow" class="md:hidden lcd-bezel w-full p-2.5 rounded-2xl border border-slate-700/70">
+          <div class="flex items-center justify-between mb-2 px-1">
+            <span class="font-mono-retro text-[8px] tracking-widest text-slate-300">SPEED LEVEL</span>
+            <span class="w-2 h-2 rounded-full bg-[#9bc700]"></span>
           </div>
           <div id="mobileSpeedControlSlot" class="w-full"></div>
         </div>
@@ -3519,32 +3514,6 @@
       if (snakeDirQueue.length < 2) {
         snakeDirQueue.push(candidate);
         beep(620, 22, 0.04);
-      }
-    };
-
-    window.mobileGameControl = function (action) {
-      if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
-        switchTab('shop');
-        return;
-      }
-      if (gameState === 'START' || gameState === 'GAMEOVER') {
-        if (playMode === 'snake' && ['up', 'down', 'left', 'right'].includes(action)) {
-          handleSnakeDirection(action.toUpperCase());
-        } else {
-          startGame();
-        }
-        return;
-      }
-      if (gameState !== 'PLAYING') return;
-
-      if (playMode === 'tetris') {
-        if (action === 'left') moveTetrisHorizontal(-1);
-        else if (action === 'right') moveTetrisHorizontal(1);
-        else if (action === 'up') rotateTetris(1);
-        else if (action === 'down' || action === 'drop') softDropTetris();
-        else if (action === 'hardDrop') hardDropTetris();
-      } else if (['up', 'down', 'left', 'right'].includes(action)) {
-        handleSnakeDirection(action.toUpperCase());
       }
     };
 
