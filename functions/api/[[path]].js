@@ -265,6 +265,30 @@ export async function onRequest({ request, env }) {
       return json(await topPlayers(db, await readScores(db), mode));
     }
 
+    if (url.pathname === '/api/messages') {
+      if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+      if (limited(request)) return json({ error: 'Too many requests; try again in a minute' }, 429);
+      const input = await body(request);
+      const profileId = String(input.profileId || '');
+      const secret = String(input.secret || '');
+      if (!(await validStoredProfileSecret(db, profileId, secret))) return json({ error: 'Create or sync your player profile first' }, 403);
+      const profiles = await state(db, 'profiles', {});
+      const messages = await state(db, 'messages', []);
+      if (input.action === 'inbox') {
+        const received = messages.filter((message) => message.recipientId === profileId).slice(-100).reverse();
+        return json({ messages: received });
+      }
+      const recipientId = String(input.recipientId || '');
+      const text = String(input.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 180);
+      if (!/^[A-Za-z0-9-]{16,64}$/.test(recipientId) || recipientId === profileId) return json({ error: 'Invalid message recipient' }, 400);
+      if (!text) return json({ error: 'Write a message first' }, 400);
+      if (!profiles[recipientId]) return json({ error: 'This player is not available for messages' }, 404);
+      if (await isBanned(db, profileId, profiles[profileId]?.name || '')) return json({ error: 'This player is banned' }, 403);
+      messages.push({ recipientId, senderId: profileId, senderName: cleanName(profiles[profileId]?.name), text, createdAt: new Date().toISOString() });
+      await saveState(db, 'messages', messages.slice(-5000));
+      return json({ ok: true }, 201);
+    }
+
     if (url.pathname === '/api/admin/login') {
       if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
       const { password, profileId } = await body(request);
@@ -387,3 +411,4 @@ export async function onRequest({ request, env }) {
     return json({ error: error.message || 'Invalid request' }, 400);
   }
 }
+
