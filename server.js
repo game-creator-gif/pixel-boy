@@ -21,15 +21,15 @@ const submissionTimes = new Map();
 const adminTokens = new Map();
 const scoreSessions = new Map();
 
-function scoreWithinRunLimits(mode, score, meta, elapsedMs) {
+function scoreWithinRunLimits(mode, score, meta, elapsedMs, startLevel) {
   if (elapsedMs < 1000 || elapsedMs > 6 * 60 * 60 * 1000) return false;
   if (mode === 'snake') {
-    if (meta < 1 || meta > 9) return false;
+    if (meta < 1 || meta > 9 || meta !== startLevel) return false;
     const stepMs = Math.max(45, 225 - (meta - 1) * 21);
     return score <= Math.min(3000, Math.floor(elapsedMs / stepMs) * 10 + 10);
   }
-  if (meta < 1 || meta > 999) return false;
-  return score <= Math.min(1_000_000_000, meta * meta * 2000 + 5000);
+  if (meta < startLevel || meta > Math.min(999, startLevel + Math.floor(elapsedMs / 1000) + 1)) return false;
+  return score <= Math.min(1_000_000_000, meta * meta * 2000 + 5000, 5000 + Math.floor(elapsedMs / 1000) * 3000);
 }
 
 function readAdminData() {
@@ -434,13 +434,14 @@ const server = http.createServer(async (request, response) => {
       const profileId = String(input.profileId || '');
       const secret = String(input.secret || '');
       const name = String(input.name || 'Player').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16) || 'Player';
-      if (!MODES.has(mode) || !/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return sendJson(response, 400, { error: 'Invalid score session' });
+      const startLevel = Number(input.level);
+      if (!MODES.has(mode) || !/^[A-Za-z0-9-]{16,64}$/.test(profileId) || !Number.isInteger(startLevel) || startLevel < 1 || startLevel > 9) return sendJson(response, 400, { error: 'Invalid score session' });
       const scores = readScores();
       if (isBanned(profileId, name)) return sendJson(response, 403, { error: 'This player is banned' });
       if (!validProfileSecret(profileId, secret, name, '', scores)) return sendJson(response, 403, { error: 'Profile verification failed' });
       const runId = crypto.randomUUID();
       for (const [sessionId, session] of scoreSessions) if (Date.now() - session.startedAt > 24 * 60 * 60 * 1000) scoreSessions.delete(sessionId);
-      scoreSessions.set(runId, { profileId, mode, startedAt: Date.now(), used: false });
+      scoreSessions.set(runId, { profileId, mode, startLevel, startedAt: Date.now(), used: false });
       return sendJson(response, 201, { runId });
     } catch (error) { return sendJson(response, 400, { error: error.message || 'Invalid score session' }); }
   }
@@ -467,7 +468,7 @@ const server = http.createServer(async (request, response) => {
       if (nameTaken(scores, name, profileId)) return sendJson(response, 409, { error: 'This player name is already taken' });
       if (!validProfileSecret(profileId, secret, name, '', scores)) return sendJson(response, 403, { error: 'Profile verification failed; reload the game and try again' });
       const run = scoreSessions.get(runId);
-      if (!run || run.used || run.profileId !== profileId || run.mode !== mode || !scoreWithinRunLimits(mode, score, meta, Date.now() - run.startedAt)) return sendJson(response, 403, { error: 'Score rejected by server verification' });
+      if (!run || run.used || run.profileId !== profileId || run.mode !== mode || !scoreWithinRunLimits(mode, score, meta, Date.now() - run.startedAt, run.startLevel)) return sendJson(response, 403, { error: 'Score rejected by server verification' });
       run.used = true;
       saveProfileName(profileId, name, secret);
       scores[mode].push({ name, avatar, score, meta, profileId, date: new Date().toISOString() });
