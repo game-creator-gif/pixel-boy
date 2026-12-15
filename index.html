@@ -37,6 +37,20 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
+    button[class*="bg-[#9bc700]"],
+    button[class*="bg-green-400"],
+    button[class*="bg-lime-400"] {
+      box-shadow: 0 0 8px rgba(155, 199, 0, 0.55), 0 0 20px rgba(155, 199, 0, 0.22), inset 0 1px 0 rgba(239, 255, 176, 0.55);
+      transition: box-shadow 180ms ease, filter 180ms ease;
+    }
+
+    button[class*="bg-[#9bc700]"]:hover,
+    button[class*="bg-green-400"]:hover,
+    button[class*="bg-lime-400"]:hover {
+      box-shadow: 0 0 12px rgba(190, 245, 0, 0.8), 0 0 28px rgba(155, 199, 0, 0.4), inset 0 1px 0 rgba(245, 255, 210, 0.8);
+      filter: brightness(1.08);
+    }
+
     .nokia-lcd-box {
       background-color: var(--lcd-bg);
       box-shadow:
@@ -2188,7 +2202,6 @@
     };
 
     window.resetAdminPlayerScores = async function (profileId, playerName) {
-      if (!window.confirm(`Remove ${playerName}'s Snake and Tetris scores from the leaderboards?`)) return;
       const status = document.getElementById('adminPanelStatus');
       try {
         const response = await fetch(`${API_BASE_URL}/api/admin/reset-player-scores`, { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ profileId }) });
