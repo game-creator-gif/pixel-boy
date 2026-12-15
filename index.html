@@ -2116,6 +2116,13 @@
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Profile could not be synced');
+      if (result.name && result.name !== profile.name) {
+        const updatedProfile = getPlayerProfile();
+        if (updatedProfile.id === profile.id) {
+          updatedProfile.name = result.name;
+          storePlayerProfile(updatedProfile);
+        }
+      }
       await refreshServerLeaderboards();
       await registerReferralVisit();
       await refreshReferralCount();
@@ -2150,7 +2157,11 @@
         const poll = await pollResponse.json();
         if (!pollResponse.ok) throw new Error(poll.error || 'Could not load poll results');
         status.textContent = users.length ? `${users.length} registered players` : 'No players have submitted scores yet.';
-        list.innerHTML = users.map((user) => `<div class="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3"><div class="min-w-0 flex-1"><div class="text-[9px] text-white truncate">${escapeLeaderboardText(user.name)}</div><div class="text-[7px] text-slate-500 mt-1">${Number(user.score || 0).toLocaleString()} points</div></div><button type="button" onclick="setPlayerBan('${escapeLeaderboardText(user.profileId)}',${!user.banned})" class="px-3 py-2 rounded-lg text-[7px] ${user.banned ? 'bg-slate-700 text-slate-200' : 'bg-red-500/15 border border-red-400/40 text-red-300'}">${user.banned ? 'UNBAN' : 'BAN'}</button></div>`).join('');
+        list.innerHTML = users.map((user) => {
+          const idArg = escapeLeaderboardText(JSON.stringify(user.profileId));
+          const nameArg = escapeLeaderboardText(JSON.stringify(user.name || 'Player'));
+          return `<div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/80 p-3"><div class="min-w-0 flex-1"><div class="text-[9px] text-white truncate">${escapeLeaderboardText(user.name)}</div><div class="text-[7px] text-slate-500 mt-1">${Number(user.score || 0).toLocaleString()} points</div></div><div class="flex flex-wrap gap-1.5"><button type="button" onclick="renameAdminPlayer(${idArg},${nameArg})" class="px-2.5 py-2 rounded-lg border border-slate-700 bg-slate-800 text-[7px] text-lime-300">CHANGE NICK</button><button type="button" onclick="resetAdminPlayerScores(${idArg},${nameArg})" class="px-2.5 py-2 rounded-lg border border-amber-400/30 bg-amber-400/10 text-[7px] text-amber-200">RESET SCORES</button><button type="button" onclick="setPlayerBan(${idArg},${!user.banned})" class="px-2.5 py-2 rounded-lg text-[7px] ${user.banned ? 'bg-slate-700 text-slate-200' : 'bg-red-500/15 border border-red-400/40 text-red-300'}">${user.banned ? 'UNBAN' : 'BAN'}</button></div></div>`;
+        }).join('');
         document.getElementById('adminPollTotal').textContent = `${Number(poll.total || 0)} votes`;
         document.getElementById('adminPollCounts').innerHTML = Object.entries(GAME_POLL_OPTIONS).map(([key, label]) => `<div class="flex items-center justify-between text-[8px]"><span class="text-slate-300">${label}</span><span class="text-green-300">${Number(poll.counts?.[key] || 0)}</span></div>`).join('');
         pollResults?.classList.remove('hidden');
@@ -2174,6 +2185,35 @@
         await loadAdminUsers();
         await refreshServerLeaderboards();
       } catch (error) { status.textContent = error.message || 'Could not update ban'; }
+    };
+
+    window.resetAdminPlayerScores = async function (profileId, playerName) {
+      if (!window.confirm(`Remove ${playerName}'s Snake and Tetris scores from the leaderboards?`)) return;
+      const status = document.getElementById('adminPanelStatus');
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/admin/reset-player-scores`, { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ profileId }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not reset scores');
+        status.textContent = `Removed ${result.removed || 0} score entries for ${playerName}.`;
+        await loadAdminUsers();
+        await refreshServerLeaderboards();
+      } catch (error) { status.textContent = error.message || 'Could not reset scores'; }
+    };
+
+    window.renameAdminPlayer = async function (profileId, currentName) {
+      const name = window.prompt('Enter a new nickname (up to 16 characters):', currentName);
+      if (name === null) return;
+      const clean = name.trim().slice(0, 16);
+      if (!clean) { showToast('Nickname cannot be empty'); return; }
+      const status = document.getElementById('adminPanelStatus');
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/admin/rename-player`, { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ profileId, name: clean }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not change nickname');
+        status.textContent = `Nickname changed to ${result.name}.`;
+        await loadAdminUsers();
+        await refreshServerLeaderboards();
+      } catch (error) { status.textContent = error.message || 'Could not change nickname'; }
     };
 
     function selectLeaderboardMode(mode) {
