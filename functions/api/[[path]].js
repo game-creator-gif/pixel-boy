@@ -202,6 +202,12 @@ function legacyUserId(name) {
   return `legacy-${name}`;
 }
 
+function adminEntryMatches(entry, profileId) {
+  return entry.profileId
+    ? entry.profileId === profileId
+    : profileId.startsWith('legacy-') && legacyUserId(cleanName(entry.name).toLowerCase()) === profileId;
+}
+
 export async function onRequest({ request, env }) {
   const db = env.DB;
   if (!db) return json({ error: 'Database is not configured' }, 503);
@@ -353,6 +359,67 @@ export async function onRequest({ request, env }) {
         }
         return json([...users.values()].sort((a, b) => a.name.localeCompare(b.name)));
       }
+      if (url.pathname === '/api/admin/reset-player-scores') {
+        if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+        const input = await body(request);
+        const profileId = String(input.profileId || '').slice(0, 64);
+        if (!(/^[A-Za-z0-9-]{16,64}$/.test(profileId) || (profileId.startsWith('legacy-') && profileId.length <= 64 && !/[\u0000-\u001f]/.test(profileId)))) return json({ error: 'Invalid player ID' }, 400);
+        const scores = await readScores(db);
+        let removed = 0;
+        for (const mode of MODES) {
+          const remaining = scores[mode].filter((entry) => !adminEntryMatches(entry, profileId));
+          removed += scores[mode].length - remaining.length;
+          if (remaining.length !== scores[mode].length) {
+            scores[mode] = remaining;
+            await saveCollection(db, `scores:${mode}`, remaining);
+          }
+        }
+        return json({ ok: true, removed });
+      }
+      if (url.pathname === '/api/admin/rename-player') {
+        if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+        const input = await body(request);
+        const profileId = String(input.profileId || '').slice(0, 64);
+        const name = cleanName(input.name);
+        if (!(/^[A-Za-z0-9-]{16,64}$/.test(profileId) || (profileId.startsWith('legacy-') && profileId.length <= 64 && !/[\u0000-\u001f]/.test(profileId)))) return json({ error: 'Invalid player ID' }, 400);
+        const scores = await readScores(db);
+        const targetExists = [...MODES].some((mode) => scores[mode].some((entry) => adminEntryMatches(entry, profileId)));
+        const profiles = await state(db, 'profiles', {});
+        if (!targetExists && !profiles[profileId]) return json({ error: 'Player not found' }, 404);
+        const legacyNameBefore = profileId.startsWith('legacy-')
+          ? [...MODES].flatMap((mode) => scores[mode]).find((entry) => adminEntryMatches(entry, profileId))?.name
+          : '';
+        const collisionInProfiles = Object.entries(profiles).some(([id, profile]) => id !== profileId && String(profile.name || '').toLowerCase() === name.toLowerCase());
+        const collisionInScores = [...MODES].some((mode) => scores[mode].some((entry) => !adminEntryMatches(entry, profileId) && String(entry.name || '').toLowerCase() === name.toLowerCase()));
+        if (collisionInProfiles || collisionInScores) return json({ error: 'This player name is already taken' }, 409);
+        if (profiles[profileId]) {
+          profiles[profileId] = { ...profiles[profileId], name, adminRenamedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+          await saveState(db, 'profiles', profiles);
+        }
+        let updated = 0;
+        for (const mode of MODES) {
+          let modeUpdated = false;
+          for (const entry of scores[mode]) {
+            if (!adminEntryMatches(entry, profileId) || entry.name === name) continue;
+            entry.name = name;
+            updated++;
+            modeUpdated = true;
+          }
+          if (modeUpdated) await saveCollection(db, `scores:${mode}`, scores[mode]);
+        }
+        const admin = await adminData(db);
+        if (profileId.startsWith('legacy-')) {
+          if (legacyNameBefore) {
+            const oldName = cleanName(legacyNameBefore).toLowerCase();
+            if (admin.bannedNames.includes(oldName)) {
+              admin.bannedNames = admin.bannedNames.filter((item) => item !== oldName);
+              admin.bannedNames.push(name.toLowerCase());
+              await saveState(db, 'admin', admin);
+            }
+          }
+        }
+        return json({ ok: true, updated, name });
+      }
       if (url.pathname === '/api/admin/ban') {
         if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
         const input = await body(request);
@@ -381,17 +448,21 @@ export async function onRequest({ request, env }) {
       const input = await body(request);
       const profileId = String(input.profileId || '').slice(0, 64);
       const secret = String(input.secret || '');
-      const name = cleanName(input.name);
+      let name = cleanName(input.name);
       const previousName = String(input.previousName || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16);
       const avatar = cleanAvatar(input.avatar);
       if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return json({ error: 'Invalid profile ID' }, 400);
       if (limited(request)) return json({ error: 'Too many updates; try again in a minute' }, 429);
+      const profiles = await state(db, 'profiles', {});
+      const storedProfile = profiles[profileId];
+      const staleAdminName = Boolean(storedProfile?.adminRenamedAt && name === previousName && name !== storedProfile.name);
+      if (staleAdminName) name = cleanName(storedProfile.name);
       const scores = await readScores(db);
       if (await isBanned(db, profileId, name)) return json({ error: 'This player is banned' }, 403);
       if (await nameTaken(db, scores, name, profileId)) return json({ error: 'This player name is already taken' }, 409);
       if (!(await validSecret(db, profileId, secret, name, previousName, scores))) return json({ error: 'Profile verification failed; reload the game and try again' }, 403);
-      const profiles = await state(db, 'profiles', {});
       profiles[profileId] = { ...(profiles[profileId] || {}), name, updatedAt: new Date().toISOString() };
+      if (!staleAdminName) delete profiles[profileId].adminRenamedAt;
       await saveState(db, 'profiles', profiles);
       let updated = 0;
       for (const mode of MODES) for (const entry of scores[mode]) {
@@ -401,7 +472,7 @@ export async function onRequest({ request, env }) {
         entry.profileId = profileId; entry.name = name; entry.avatar = avatar; updated++;
       }
       if (updated) for (const mode of MODES) await saveCollection(db, `scores:${mode}`, scores[mode]);
-      return json({ ok: true, updated });
+      return json({ ok: true, updated, name });
     }
 
     if (url.pathname === '/api/scores/session') {
@@ -411,10 +482,12 @@ export async function onRequest({ request, env }) {
       const mode = input.mode;
       const profileId = String(input.profileId || '');
       const secret = String(input.secret || '');
-      const name = cleanName(input.name);
+      let name = cleanName(input.name);
       const startLevel = Number(input.level);
       if (!MODES.has(mode) || !/^[A-Za-z0-9-]{16,64}$/.test(profileId) || !Number.isInteger(startLevel) || startLevel < 1 || startLevel > 9) return json({ error: 'Invalid score session' }, 400);
       const scores = await readScores(db);
+      const profiles = await state(db, 'profiles', {});
+      name = cleanName(profiles[profileId]?.name || name);
       if (await isBanned(db, profileId, name)) return json({ error: 'This player is banned' }, 403);
       if (!(await validSecret(db, profileId, secret, name, '', scores))) return json({ error: 'Profile verification failed' }, 403);
       await ensureScoreSessionTable(db);
@@ -431,7 +504,7 @@ export async function onRequest({ request, env }) {
       const mode = input.mode;
       const score = Number(input.score);
       const meta = Number(input.meta);
-      const name = cleanName(input.name);
+      let name = cleanName(input.name);
       const avatar = cleanAvatar(input.avatar);
       const profileId = String(input.profileId || '').slice(0, 64);
       const secret = String(input.secret || '');
@@ -439,8 +512,10 @@ export async function onRequest({ request, env }) {
       if (!MODES.has(mode) || !Number.isSafeInteger(score) || score < 1 || score > 1_000_000_000 || !Number.isSafeInteger(meta) || meta < 1 || meta > 999) return json({ error: 'Invalid score entry' }, 400);
       if (limited(request)) return json({ error: 'Too many scores; try again in a minute' }, 429);
       if (!/^[A-Za-z0-9-]{16,64}$/.test(profileId)) return json({ error: 'Invalid profile ID' }, 400);
-      if (await isBanned(db, profileId, name)) return json({ error: 'This player is banned' }, 403);
       const scores = await readScores(db);
+      const profiles = await state(db, 'profiles', {});
+      name = cleanName(profiles[profileId]?.name || name);
+      if (await isBanned(db, profileId, name)) return json({ error: 'This player is banned' }, 403);
       if (await nameTaken(db, scores, name, profileId)) return json({ error: 'This player name is already taken' }, 409);
       if (!(await validSecret(db, profileId, secret, name, '', scores))) return json({ error: 'Profile verification failed; reload the game and try again' }, 403);
       await ensureScoreSessionTable(db);
@@ -450,7 +525,6 @@ export async function onRequest({ request, env }) {
       const consumed = await db.prepare('UPDATE score_sessions SET used_at = ? WHERE run_id = ? AND used_at IS NULL RETURNING run_id')
         .bind(Date.now(), runId).first();
       if (!consumed) return json({ error: 'Score session has already been used' }, 409);
-      const profiles = await state(db, 'profiles', {});
       profiles[profileId] = { ...(profiles[profileId] || {}), name, updatedAt: new Date().toISOString() };
       await saveState(db, 'profiles', profiles);
       scores[mode].push({ name, avatar, score, meta, profileId, date: new Date().toISOString() });
