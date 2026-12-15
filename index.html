@@ -2213,16 +2213,18 @@
       } catch (error) { status.textContent = error.message || 'Could not reset scores'; }
     };
 
-    window.renameAdminPlayer = async function (profileId, currentName) {
-      const name = window.prompt('Enter a new nickname (up to 16 characters):', currentName);
-      if (name === null) return;
-      const clean = name.trim().slice(0, 16);
-      if (!clean) { showToast('Nickname cannot be empty'); return; }
+    window.renameAdminPlayer = async function (profileId) {
       const status = document.getElementById('adminPanelStatus');
       try {
-        const response = await fetch(`${API_BASE_URL}/api/admin/rename-player`, { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ profileId, name: clean }) });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Could not change nickname');
+        let result;
+        for (let attempt = 0; attempt < 20; attempt++) {
+          const name = String(Math.floor(Math.random() * 900) + 100);
+          const response = await fetch(`${API_BASE_URL}/api/admin/rename-player`, { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ profileId, name }) });
+          result = await response.json();
+          if (response.ok) break;
+          if (response.status !== 409) throw new Error(result.error || 'Could not change nickname');
+        }
+        if (!result?.name || !/^\d{3}$/.test(String(result.name))) throw new Error('Could not find an available three-digit nickname. Try again.');
         status.textContent = `Nickname changed to ${result.name}.`;
         await loadAdminUsers();
         await refreshServerLeaderboards();
