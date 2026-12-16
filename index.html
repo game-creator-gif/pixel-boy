@@ -291,7 +291,7 @@
   <header class="w-full border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md shrink-0 z-30 relative">
     <div class="w-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-3">
       <div class="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
-        <button type="button" onclick="toggleAdminPanel()" title="Admin panel" aria-label="Open admin panel" class="flex items-center gap-2 shrink-0 cursor-pointer bg-transparent border-0 p-0">
+        <button type="button" onclick="toggleAdminPanel()" aria-label="Open admin panel" class="flex items-center gap-2 shrink-0 cursor-pointer bg-transparent border-0 p-0">
           <div class="w-8 h-8 rounded-lg bg-[#9bc700] flex items-center justify-center shadow-md shadow-lime-500/20 border border-[#b8eb00]/50">
             <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
               <path d="M12.2 4.2C12.2 3.5 12.8 3 13.5 3h5c.7 0 1.3.5 1.3 1.2v6.1L16 14.1l-3.8-3.8V4.2z" fill="#182100"/>
@@ -330,7 +330,6 @@
           id="tabTetrisBtn"
           type="button"
           onclick="setPlayMode('tetris')"
-          title="Original Game Boy Tetris"
           class="px-1.5 sm:px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[8px] sm:text-[10px] text-slate-200 transition flex items-center gap-1 cursor-pointer"
         >
           <span id="tabTetrisLabel" class="hidden sm:inline">Tetris 🔒</span><span class="sm:hidden">T</span>
@@ -347,7 +346,6 @@
           id="tabShopBtn"
           type="button"
           onclick="switchTab('shop', true)"
-          title="Pixel Boy Shop"
           class="px-1.5 sm:px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[8px] sm:text-[10px] text-amber-300 transition flex items-center gap-1 cursor-pointer"
         >
           <span>Shop</span>
@@ -357,7 +355,6 @@
           id="tabSettingsBtn"
           type="button"
           onclick="switchTab('settings', true)"
-          title="Game & Audio Settings"
           class="px-1.5 sm:px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[8px] sm:text-[10px] text-sky-300 transition flex items-center gap-1 cursor-pointer"
         >
           <span class="hidden sm:inline">Settings</span><span class="sm:hidden">Set</span>
@@ -366,7 +363,6 @@
         <!-- Раздельный отсек баланса PIXEL COINS (Общие + Змейка + Тетрис) + финальный шаг чит-кода -->
         <div
           id="coinBalanceBox"
-          title="Total Coins | Snake Coins | Tetris Coins"
           class="hidden md:flex px-2.5 py-1.5 rounded-xl bg-slate-900/95 border border-[#9bc700]/45 items-center gap-2 shrink-0 select-none cursor-pointer"
         >
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
@@ -445,7 +441,6 @@
           <div
             id="metroDisplay"
             onclick="toggleTickerEditor()"
-            title="Click to edit ticker text"
             class="metro-led-box w-full h-10 sm:h-11 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer relative"
           >
             <canvas id="metroCanvas" class="w-full h-full block"></canvas>
@@ -525,7 +520,7 @@
         <img id="leaderboardProfileAvatar" class="hidden w-10 h-10 rounded-xl object-cover border border-lime-400/50" alt="Your avatar" />
         <div id="leaderboardProfileFallback" class="w-10 h-10 rounded-xl bg-slate-900 border border-lime-400/40 flex items-center justify-center text-lime-300 text-sm">P</div>
         <div class="flex-1 min-w-0"><div class="text-[7px] text-slate-500">YOUR PROFILE</div><div class="flex items-center gap-2 mt-1"><span id="leaderboardProfileName" class="text-[9px] text-white truncate">Player</span><span id="adminBadge" class="hidden text-[7px] text-green-300 border border-green-400/50 bg-green-400/10 rounded px-1.5 py-0.5">ADMIN</span></div></div>
-        <button type="button" onclick="toggleLeaderboardProfile()" title="Edit profile" aria-label="Edit profile" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-lime-400/20 border border-slate-700 text-lime-300 flex items-center justify-center cursor-pointer">
+        <button type="button" onclick="toggleLeaderboardProfile()" aria-label="Edit profile" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-lime-400/20 border border-slate-700 text-lime-300 flex items-center justify-center cursor-pointer">
           <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
         </button>
       </div>
@@ -2260,7 +2255,7 @@
           <div class="text-center"><div class="font-mono-retro text-[7px] text-slate-400 mb-2">HIGH SCORE</div><div class="font-mono-retro text-xl sm:text-2xl text-white">${Number(first.score).toLocaleString()}</div></div>
         </div>` : `<div class="rounded-3xl border border-slate-800 bg-slate-950/70 p-8 text-center"><div class="font-mono-retro text-[9px] text-slate-300">NO SCORES YET</div><div class="text-[8px] text-slate-500 mt-3">Play ${modeLabel} to claim the top spot.</div></div>`;
       rows.innerHTML = entries.map((entry, index) => `
-        <button type="button" ${messageClickAttribute(entry)} class="w-full flex items-center gap-3 text-left rounded-2xl border ${index === 0 ? 'border-lime-400/40 bg-lime-400/10' : 'border-slate-800 bg-slate-950/60'} px-3 py-2.5 ${entry.profileId ? 'cursor-pointer hover:border-lime-400/50' : 'cursor-not-allowed opacity-70'}" title="${entry.profileId ? 'Send a message for 1,000 Total Coins' : 'This player cannot receive messages yet'}">
+        <button type="button" ${messageClickAttribute(entry)} class="w-full flex items-center gap-3 text-left rounded-2xl border ${index === 0 ? 'border-lime-400/40 bg-lime-400/10' : 'border-slate-800 bg-slate-950/60'} px-3 py-2.5 ${entry.profileId ? 'cursor-pointer hover:border-lime-400/50' : 'cursor-not-allowed opacity-70'}">
           <div class="font-mono-retro text-[10px] w-8 text-center ${index === 0 ? 'text-lime-300' : 'text-slate-500'}">#${index + 1}</div>
           ${avatar(entry, 'w-10 h-10')}
           <div class="flex-1 min-w-0"><div class="text-[9px] text-white truncate">${escapeLeaderboardText(entry.name || 'Player')}${entry.admin ? ' <span class="text-[7px] text-green-300 border border-green-400/50 rounded px-1 py-0.5">ADMIN</span>' : ''}</div><div class="text-[7px] text-slate-500 mt-1">${leaderboardMode === 'tetris' ? `LEVEL ${entry.meta}` : `SPEED ${entry.meta}`}</div></div>
@@ -2406,7 +2401,7 @@
         const adminLabel = hasValue && entry.admin ? ' <span class="text-green-300">ADMIN</span>' : '';
 
         return `
-          <button type="button" ${hasValue ? messageClickAttribute(entry) : 'disabled'} title="${hasValue && entry.profileId ? 'Send a message for 1,000 Total Coins' : 'No player available'}" class="flex-1 flex flex-col items-center min-w-0 border-0 bg-transparent p-0 ${hasValue && entry.profileId ? 'cursor-pointer' : 'cursor-default'}">
+          <button type="button" ${hasValue ? messageClickAttribute(entry) : 'disabled'} class="flex-1 flex flex-col items-center min-w-0 border-0 bg-transparent p-0 ${hasValue && entry.profileId ? 'cursor-pointer' : 'cursor-default'}">
             <span class="font-mono-retro text-[7px] ${theme.scoreColor} mb-1.5 tracking-tight">
               ${formattedScore}
             </span>
@@ -2428,7 +2423,7 @@
               <span class="block text-[7px] uppercase tracking-wider ${hasValue ? theme.rankColor : 'text-slate-600'}">
                 ${metaText}
               </span>
-              <span class="block mt-1 text-[6px] text-slate-400 truncate" title="${playerName}">${playerName}${adminLabel}</span>
+              <span class="block mt-1 text-[6px] text-slate-400 truncate">${playerName}${adminLabel}</span>
             </div>
           </button>
         `;
@@ -3744,39 +3739,36 @@
 
     const mobileTouchPad = document.getElementById('mobileTouchPad');
     let mobilePadTouchStart = null;
-    mobileTouchPad?.addEventListener('touchstart', (event) => {
-      if (!event.touches.length) return;
-      mobilePadTouchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-    }, { passive: true });
-    mobileTouchPad?.addEventListener('touchend', (event) => {
-      if (!mobilePadTouchStart || !event.changedTouches.length) return;
-      const dx = event.changedTouches[0].clientX - mobilePadTouchStart.x;
-      const dy = event.changedTouches[0].clientY - mobilePadTouchStart.y;
-      mobilePadTouchStart = null;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
-
-      if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
-        switchTab('shop');
-        return;
-      }
-      const direction = Math.abs(dx) > Math.abs(dy)
-        ? (dx > 0 ? 'RIGHT' : 'LEFT')
-        : (dy > 0 ? 'DOWN' : 'UP');
+    function handleMobilePadSwipe(dx, dy) {
+      if (playMode === 'tetris' && !shopState.tetrisUnlocked) { switchTab('shop'); return; }
+      const direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP');
       if (gameState === 'START' || gameState === 'GAMEOVER') {
-        if (playMode === 'snake') handleSnakeDirection(direction);
-        else startGame();
+        if (playMode === 'snake') handleSnakeDirection(direction); else startGame();
         return;
       }
       if (gameState !== 'PLAYING') return;
-
       if (playMode === 'tetris') {
         if (direction === 'LEFT') moveTetrisHorizontal(-1);
         else if (direction === 'RIGHT') moveTetrisHorizontal(1);
         else if (direction === 'UP') rotateTetris(1);
         else hardDropTetris();
-      } else {
-        handleSnakeDirection(direction);
-      }
+      } else handleSnakeDirection(direction);
+    }
+    mobileTouchPad?.addEventListener('touchstart', (event) => {
+      if (!event.touches.length) return;
+      mobilePadTouchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    }, { passive: true });
+    mobileTouchPad?.addEventListener('touchmove', (event) => {
+      if (!mobilePadTouchStart || !event.touches.length) return;
+      const dx = event.touches[0].clientX - mobilePadTouchStart.x;
+      const dy = event.touches[0].clientY - mobilePadTouchStart.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+      event.preventDefault();
+      mobilePadTouchStart = null;
+      handleMobilePadSwipe(dx, dy);
+    }, { passive: false });
+    mobileTouchPad?.addEventListener('touchend', () => {
+      mobilePadTouchStart = null;
     }, { passive: true });
 
     document.addEventListener('keydown', (e) => {
@@ -3900,44 +3892,36 @@
       }
     });
 
-    let touchStartX = 0;
-    let touchStartY = 0;
+    let canvasTouchStart = null;
 
     canvas.addEventListener('touchstart', (e) => {
-      if (e.touches.length > 0) {
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-      }
+      if (e.touches.length > 0) canvasTouchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, swiped: false };
     }, { passive: true });
 
-    canvas.addEventListener('touchend', (e) => {
-      if (e.changedTouches.length === 0) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-
-      if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
-        if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
-          switchTab('shop');
-          return;
-        }
-        if (gameState === 'START' || gameState === 'GAMEOVER') startGame();
-        else if (playMode === 'tetris' && gameState === 'PLAYING') rotateTetris(1);
-        return;
-      }
-
+    canvas.addEventListener('touchmove', (e) => {
+      if (!canvasTouchStart || canvasTouchStart.swiped || !e.touches.length) return;
+      const dx = e.touches[0].clientX - canvasTouchStart.x;
+      const dy = e.touches[0].clientY - canvasTouchStart.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+      e.preventDefault();
+      canvasTouchStart.swiped = true;
       if (playMode === 'tetris') {
         if (!shopState.tetrisUnlocked || gameState !== 'PLAYING') return;
-        if (Math.abs(dx) > Math.abs(dy)) {
-          moveTetrisHorizontal(dx > 0 ? 1 : -1);
-        } else if (dy > 0) {
-          hardDropTetris();
-        }
+        if (Math.abs(dx) > Math.abs(dy)) moveTetrisHorizontal(dx > 0 ? 1 : -1);
+        else if (dy > 0) hardDropTetris();
       } else {
-        if (Math.abs(dx) > Math.abs(dy)) {
-          handleSnakeDirection(dx > 0 ? 'RIGHT' : 'LEFT');
-        } else {
-          handleSnakeDirection(dy > 0 ? 'DOWN' : 'UP');
-        }
+        handleSnakeDirection(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP'));
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length === 0 || !canvasTouchStart) return;
+      const start = canvasTouchStart;
+      canvasTouchStart = null;
+      if (!start.swiped) {
+        if (playMode === 'tetris' && !shopState.tetrisUnlocked) { switchTab('shop'); return; }
+        if (gameState === 'START' || gameState === 'GAMEOVER') startGame();
+        else if (playMode === 'tetris' && gameState === 'PLAYING') rotateTetris(1);
       }
     }, { passive: true });
 
@@ -4174,6 +4158,15 @@
       document.getElementById('adminLoginForm')?.addEventListener('submit', async (event) => {
         event.preventDefault();
         const status = document.getElementById('adminPanelStatus');
+        const passwordInput = document.getElementById('adminPasswordInput');
+        if (String(passwordInput?.value || '').trim().toLowerCase() === 'pluscoin') {
+          addGameCoins('snake', 50000);
+          addGameCoins('tetris', 50000);
+          playLineClearSound(4);
+          if (passwordInput) passwordInput.value = '';
+          status.textContent = 'SECRET: +50K SNAKE & +50K TETRIS!';
+          return;
+        }
         status.textContent = 'Checking password…';
         try {
           const response = await fetch(`${API_BASE_URL}/api/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('adminPasswordInput')?.value || '', profileId: getPlayerProfile().id }) });
