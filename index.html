@@ -360,7 +360,7 @@
           <span class="hidden sm:inline">Settings</span><span class="sm:hidden">Set</span>
         </button>
 
-        <!-- Раздельный отсек баланса PIXEL COINS (Общие + Змейка + Тетрис) + финальный шаг чит-кода -->
+        <!-- Раздельный отсек баланса PIXEL COINS (Общие + Змейка + Тетрис) -->
         <div
           id="coinBalanceBox"
           class="hidden md:flex px-2.5 py-1.5 rounded-xl bg-slate-900/95 border border-[#9bc700]/45 items-center gap-2 shrink-0 select-none cursor-pointer"
@@ -727,7 +727,7 @@
     const TETRIS_LB_KEY = 'pixelboy_tetris_top3_v1';
     const SNAKE_HIGH_KEY = 'pixelboy_snake_high_v1';
     const TETRIS_HIGH_KEY = 'pixelboy_tetris_high_v1';
-    const TICKER_TEXT_KEY = 'pixelboy_metro_ticker_v2';
+    const TICKER_TEXT_KEY = 'pixelboy_metro_ticker_v3';
     const SHOP_STATE_KEY = 'pixelboy_shop_state_v6';
     const PLAYER_NAME_KEY = 'pixelboy_player_name_v1';
     const PLAYER_PROFILE_KEY = 'pixelboy_profile_v1';
@@ -1806,34 +1806,10 @@
       }
     };
 
-    // Секретная комбинация: Snake -> Tetris -> Snake -> тап на coinBalanceBox
-    let cheatTapStep = 0;
-
-    function advanceCheatSequence(action) {
-      const sequence = ['snake', 'tetris', 'snake', 'coins'];
-      if (action === sequence[cheatTapStep]) {
-        cheatTapStep++;
-        if (cheatTapStep === sequence.length) {
-          cheatTapStep = 0;
-          addGameCoins('snake', 50000);
-          addGameCoins('tetris', 50000);
-          playLineClearSound(4);
-          showToast('SECRET: +50K SNAKE & +50K TETRIS!');
-        }
-      } else {
-        cheatTapStep = action === sequence[0] ? 1 : 0;
-      }
-    }
-
-    document.getElementById('coinBalanceBox')?.addEventListener('click', () => {
-      advanceCheatSequence('coins');
-    });
-
     window.setPlayMode = function (mode) {
       playMode = mode === 'tetris' ? 'tetris' : 'snake';
       const touchPadHint = document.getElementById('mobileTouchPadHint');
       if (touchPadHint) touchPadHint.textContent = playMode === 'tetris' ? 'SWIPE DOWN • HARD DROP' : 'SWIPE TO MOVE';
-      advanceCheatSequence(playMode);
       speedLocked = false;
       updateLevelButtons();
       if (playMode === 'tetris') {
@@ -1851,7 +1827,7 @@
     // =========================================================================
     // 3. ПИКСЕЛЬНОЕ БЕГУЩЕЕ ТАБЛО
     // =========================================================================
-    let tickerText = 'PIXEL BOY * TETRIS 2,500 SNK * COLOR SNAKE 5,000 SNK * COLOR TETRIS 50,000 TET * SONG 500K';
+    let tickerText = 'Welcome to Pixel boy';
     let tickerPixelOffset = 0;
     let lastTickerTime = 0;
 
@@ -1922,7 +1898,7 @@
         const grid = Array.from({ length: mRows }, () => new Uint8Array(mCols));
 
         const cleanStr = tickerText.replace(/•/g, '*').replace(/—/g, '-').replace(/–/g, '-').toUpperCase();
-        const fullText = cleanStr + '   *   ';
+        const fullText = cleanStr + '     ';
         const totalPxWidth = Math.max(24, getMiniTextPixelWidth(fullText) + 1);
 
         tickerPixelOffset = (tickerPixelOffset + dt * 18) % totalPxWidth;
