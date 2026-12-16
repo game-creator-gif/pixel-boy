@@ -3740,16 +3740,10 @@
     const mobileTouchPad = document.getElementById('mobileTouchPad');
     let mobilePadTouchStart = null;
     function handleMobilePadSwipe(dx, dy) {
-      if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
-        switchTab('shop');
-        return;
-      }
-      const direction = Math.abs(dx) > Math.abs(dy)
-        ? (dx > 0 ? 'RIGHT' : 'LEFT')
-        : (dy > 0 ? 'DOWN' : 'UP');
+      if (playMode === 'tetris' && !shopState.tetrisUnlocked) { switchTab('shop'); return; }
+      const direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP');
       if (gameState === 'START' || gameState === 'GAMEOVER') {
-        if (playMode === 'snake') handleSnakeDirection(direction);
-        else startGame();
+        if (playMode === 'snake') handleSnakeDirection(direction); else startGame();
         return;
       }
       if (gameState !== 'PLAYING') return;
@@ -3758,9 +3752,7 @@
         else if (direction === 'RIGHT') moveTetrisHorizontal(1);
         else if (direction === 'UP') rotateTetris(1);
         else hardDropTetris();
-      } else {
-        handleSnakeDirection(direction);
-      }
+      } else handleSnakeDirection(direction);
     }
     mobileTouchPad?.addEventListener('touchstart', (event) => {
       if (!event.touches.length) return;
@@ -3903,9 +3895,7 @@
     let canvasTouchStart = null;
 
     canvas.addEventListener('touchstart', (e) => {
-      if (e.touches.length > 0) {
-        canvasTouchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, swiped: false };
-      }
+      if (e.touches.length > 0) canvasTouchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, swiped: false };
     }, { passive: true });
 
     canvas.addEventListener('touchmove', (e) => {
@@ -3929,10 +3919,7 @@
       const start = canvasTouchStart;
       canvasTouchStart = null;
       if (!start.swiped) {
-        if (playMode === 'tetris' && !shopState.tetrisUnlocked) {
-          switchTab('shop');
-          return;
-        }
+        if (playMode === 'tetris' && !shopState.tetrisUnlocked) { switchTab('shop'); return; }
         if (gameState === 'START' || gameState === 'GAMEOVER') startGame();
         else if (playMode === 'tetris' && gameState === 'PLAYING') rotateTetris(1);
       }
